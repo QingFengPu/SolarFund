@@ -1,0 +1,89 @@
+package com.hcc.qingfengpu.gateway.filter;
+
+import com.hcc.qingfengpu.common.dto.ModuleScope;
+import com.hcc.qingfengpu.common.dto.UserInfo;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.core.Ordered;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+import java.util.Set;
+import java.util.stream.Collectors;
+import static com.hcc.qingfengpu.common.constant.HeaderConstants.*;
+
+/**
+ * 用户上下文过滤器
+ * 将认证后的用户信息注入到请求头，供下游服务使用
+ * 同时清除客户端可能伪造的内部请求头，确保安全性
+ */
+@Slf4j
+@Component
+public class UserContextFilter implements GlobalFilter, Ordered {
+
+    /**
+     * 内部请求头集合，需要在网关层清除以防止客户端伪造
+     */
+    private static final Set<String> INTERNAL_HEADERS = Set.of(
+            ACCOUNT_ID,
+            DISPLAY_NAME,
+            ROLE_CODES,
+            MODULE_SCOPES
+    );
+
+    @Override
+    public Mono<Void> filter(@NonNull ServerWebExchange exchange, GatewayFilterChain chain) {
+        return ReactiveSecurityContextHolder.getContext()
+                .flatMap(context -> {
+                    var authentication = context.getAuthentication();
+
+                    if (authentication == null || !authentication.isAuthenticated()) {
+                        // 未认证的请求（白名单路径）直接放行
+                        return chain.filter(exchange);
+                    }
+
+                    Object principal = authentication.getPrincipal();
+
+                    if (!(principal instanceof UserInfo user)) {
+                        return chain.filter(exchange);
+                    }
+
+                    // 序列化角色编码：ADMIN,OPERATOR
+                    String roleCodesStr = String.join(",", user.roleCodes());
+
+                    // 序列化模块范围：M04:REGION:10,M07:STATION:25
+                    String moduleScopesStr = user.moduleScopes().stream()
+                            .map(ModuleScope::toString)
+                            .collect(Collectors.joining(","));
+
+                    // 构建请求构造器，先清除客户端可能伪造的内部请求头
+                    ServerHttpRequest.Builder requestBuilder = exchange.getRequest().mutate();
+
+                    // 清除所有内部请求头，防止客户端伪造
+                    INTERNAL_HEADERS.forEach(headerName ->
+                        requestBuilder.headers(headers -> headers.remove(headerName))
+                    );
+
+                    // 注入真实的用户上下文到请求头
+                    ServerHttpRequest mutatedRequest = requestBuilder
+                            .header(ACCOUNT_ID, String.valueOf(user.accountId()))
+                            .header(DISPLAY_NAME, user.displayName())
+                            .header(ROLE_CODES, roleCodesStr)
+                            .header(MODULE_SCOPES, moduleScopesStr)
+                            .build();
+
+                    return chain.filter(exchange.mutate().request(mutatedRequest).build());
+                })
+                .switchIfEmpty(chain.filter(exchange));  // 未认证的请求直接放行
+    }
+
+    @Override
+    public int getOrder() {
+        // 在路由转发之前执行，但在认证之后
+        return Ordered.LOWEST_PRECEDENCE - 1;
+    }
+}

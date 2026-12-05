@@ -1,0 +1,36 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: gateway
+  profiles:
+    active: dev
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+
+          routes:
+            - id: users-service
+              uri: lb://users-service
+              predicates:
+                - Path=/account/**
+
+            - id: audit-service
+              uri: lb://audit-service
+              predicates:
+                - Path=/audit/**
+jwt:
+  token:
+    # Token有效期，单位：分钟
+    token-expiration: 30
+    # Base64编码密钥，通过环境变量注入
+    token-sign-key: 5rH0IpH+b+dXlqxwEwihetWsslrO5kgJODn29VcA4s0oLlPZ4c0Qn2UJk1SlA82T3OnA2aJ/FLLldkY5sDjhnQ==
+    # 网关免认证白名单
+    white-list:
+      - /account/login
+      - /account/register

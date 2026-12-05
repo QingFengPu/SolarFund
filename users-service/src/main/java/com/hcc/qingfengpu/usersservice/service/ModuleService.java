@@ -1,0 +1,13 @@
+package com.hcc.qingfengpu.usersservice.service;
+
+import com.hcc.qingfengpu.usersservice.domain.entity.Module;
+import com.baomidou.mybatisplus.extension.service.IService;
+
+/**
+* @author hcc64
+* @description 针对表【iam_module(功能模块表)】的数据库操作Service
+* @createDate 2026-12-05 20:39:30
+*/
+public interface ModuleService extends IService<Module> {
+
+}

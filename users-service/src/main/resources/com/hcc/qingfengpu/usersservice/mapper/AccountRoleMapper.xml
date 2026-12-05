@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.usersservice.mapper.AccountRoleMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.usersservice.domain.entity.AccountRole">
+            <id property="id" column="id" />
+            <result property="accountId" column="account_id" />
+            <result property="roleCode" column="role_code" />
+            <result property="validFrom" column="valid_from" />
+            <result property="validTo" column="valid_to" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,account_id,role_code,valid_from,valid_to
+    </sql>
+
+    <select id="selectRoleCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT role_code
+        FROM iam_account_role
+        WHERE account_id = #{userId}
+        AND valid_from &lt;= NOW()
+        AND (valid_to IS NULL OR valid_to &gt; NOW())
+    </select>
+
+</mapper>

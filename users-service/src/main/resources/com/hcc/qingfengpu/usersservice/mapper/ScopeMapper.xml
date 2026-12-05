@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.usersservice.mapper.ScopeMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.usersservice.domain.entity.Scope">
+            <id property="id" column="id" />
+            <result property="assignmentId" column="assignment_id" />
+            <result property="roleCode" column="role_code" />
+            <result property="moduleCode" column="module_code" />
+            <result property="scopeType" column="scope_type" />
+            <result property="scopeId" column="scope_id" />
+            <result property="validFrom" column="valid_from" />
+            <result property="validTo" column="valid_to" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,assignment_id,role_code,module_code,scope_type,scope_id,
+        valid_from,valid_to
+    </sql>
+
+    <select id="selectValidScopesByUser" resultType="com.hcc.qingfengpu.usersservice.domain.entity.Scope">
+        SELECT s.*
+        FROM iam_scope s
+        INNER JOIN iam_account_role ar ON s.assignment_id = ar.id
+        WHERE ar.account_id = #{userId}
+        AND ar.role_code IN
+        <foreach collection="roleCodes" item="role" open="(" separator="," close=")">
+            #{role}
+        </foreach>
+        AND s.module_code IN
+        <foreach collection="moduleCodes" item="module" open="(" separator="," close=")">
+            #{module}
+        </foreach>
+        <!-- 校验角色任期时间 -->
+        AND ar.valid_from &lt;= NOW()
+        AND (ar.valid_to IS NULL OR ar.valid_to &gt; NOW())
+        <!-- 校验范围授权时间 -->
+        AND s.valid_from &lt;= NOW()
+        AND (s.valid_to IS NULL OR s.valid_to &gt; NOW())
+    </select>
+
+</mapper>
