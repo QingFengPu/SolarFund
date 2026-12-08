@@ -1,16 +1,17 @@
 package com.hcc.qingfengpu.usersservice.controller;
 
 
+import com.hcc.qingfengpu.common.annotation.RequireModule;
+import com.hcc.qingfengpu.common.dto.PageDTO;
+import com.hcc.qingfengpu.common.result.PageResult;
 import com.hcc.qingfengpu.common.result.Result;
 import com.hcc.qingfengpu.usersservice.domain.dto.AccountDTO;
 import com.hcc.qingfengpu.usersservice.domain.vo.AccountVO;
 import com.hcc.qingfengpu.usersservice.service.AccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
 
 @RestController
 @RequestMapping("/account")
@@ -26,9 +27,55 @@ public class AccountsController {
     }
 // 注册
     @PostMapping("/register")
-    public Result<AccountVO.RegisterVO> register(@Valid @RequestBody AccountDTO.RegisterDTO params){
-        AccountVO.RegisterVO registerVO = accountService.register(params);
+    public Result<AccountVO> register(@Valid @RequestBody AccountDTO.RegisterDTO params){
+        AccountVO registerVO = accountService.register(params);
         return Result.ok(registerVO);
+    }
+//  退出登入
+    @PostMapping("/logout")
+    public Result<Void> logout(){
+        accountService.logout();
+        return Result.success();
+    }
+//   获取用户信息
+    @GetMapping("/me")
+    public Result<AccountVO.UserInfoVO> getMyInfo(){
+        AccountVO.UserInfoVO userInfoVO = accountService.getMyInfo();
+        return Result.ok(userInfoVO);
+    }
+//   获取用户权限
+    @GetMapping("/permissions")
+    public Result<AccountVO.UserPermissionsVO> getPermission(){
+        AccountVO.UserPermissionsVO userPermissionsVO = accountService.getMyPermissions();
+        return Result.ok(userPermissionsVO);
+    }
+
+//    分页查询账号
+    @RequireModule("M01")
+    @GetMapping("/accounts")
+    public PageResult<AccountVO> getAccounts(@Valid @ModelAttribute PageDTO pageDTO,@RequestParam(required = false) String keyword,@RequestParam(required = false) Integer status){
+        PageResult<AccountVO> accountListVO = accountService.getAccounts(pageDTO,keyword,status);
+        return accountListVO;
+    }
+
+//    查询账号详情
+    @RequireModule("M01")
+    @GetMapping("/accounts/{accountId}")
+    public Result<AccountVO.UserDetailsVO> getAccountsByIds(@PathVariable("accountId") Long accountId){
+        AccountVO.UserDetailsVO userDetailsVO = accountService.getAccountsByIds(accountId);
+        return Result.ok(userDetailsVO);
+    }
+   /*
+  修改账号基本信息(后续加上一下基本信息再实现)
+  */
+
+
+//  修改账号状态
+    @RequireModule("M01")
+    @PostMapping("/accounts/{accountId}/status")
+    public Result<Void> setAccountStatus(@PathVariable("accountId") Long accountId,@RequestParam Integer status){
+        accountService.setAccountStatus(accountId,status);
+        return Result.success();
     }
 
 }

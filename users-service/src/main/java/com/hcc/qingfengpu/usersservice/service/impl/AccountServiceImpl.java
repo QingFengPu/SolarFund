@@ -1,25 +1,37 @@
 package com.hcc.qingfengpu.usersservice.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hcc.qingfengpu.common.constant.status.AccountStatus;
+import com.hcc.qingfengpu.common.dto.PageDTO;
 import com.hcc.qingfengpu.common.exception.ServiceException;
+import com.hcc.qingfengpu.common.result.PageResult;
 import com.hcc.qingfengpu.common.result.ResultEnum;
 import com.hcc.qingfengpu.common.utils.BeanConvertor;
+import com.hcc.qingfengpu.common.utils.PageConvertor;
+import com.hcc.qingfengpu.common.utils.UserContext;
 import com.hcc.qingfengpu.usersservice.domain.dto.AccountDTO;
 import com.hcc.qingfengpu.usersservice.domain.entity.Account;
+import com.hcc.qingfengpu.usersservice.domain.entity.AccountRole;
+import com.hcc.qingfengpu.usersservice.domain.entity.Role;
 import com.hcc.qingfengpu.usersservice.domain.entity.Scope;
 import com.hcc.qingfengpu.usersservice.domain.vo.AccountVO;
 import com.hcc.qingfengpu.usersservice.mapper.*;
 import com.hcc.qingfengpu.usersservice.service.AccountService;
 import com.hcc.qingfengpu.usersservice.utils.JWTUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+
+import static com.hcc.qingfengpu.common.constant.RedisConstants.*;
 
 
 /**
@@ -38,9 +50,15 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
 
     private final AccountRoleMapper accountRoleMapper;
 
+    private final AccountMapper accountMapper;
+
+    private final RoleMapper  roleMapper;
+
     private final RoleModuleMapper  roleModuleMapper;
 
     private final ScopeMapper scopeMapper;
+
+    private final RedisTemplate<String, Object> redisTemplate;
 
 
 //    暂时用BCrypt加密
@@ -56,20 +74,23 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         if (!encoder.matches(password, user.getPassword())) {
             throw new ServiceException(ResultEnum.PASSWORD_ERROR);
         }
-        if (user.getStatus() != 1) {
+        if (user.getStatus() == 0) {
             throw new ServiceException(ResultEnum.ACCOUNT_DISABLED);
+        } else if (user.getStatus() == 2) {
+            throw new ServiceException(ResultEnum.ACCOUNT_DISABLED,"该账号正在审核中··");
         }
         Long userId = user.getId();
         //查询用户拥有的角色
-        List<String> roleList = accountRoleMapper.selectRoleCodesByUserId(userId);
+        List<AccountRole> roleList = accountRoleMapper.selectRoleCodesByUserId(userId,true);
         if (roleList == null || roleList.isEmpty()) {
             throw new ServiceException(ResultEnum.DEFAULT_ERROR,"当前账号未分配任何有效角色，请联系管理员");
         }
-        List<String> moduleList = roleModuleMapper.selectModuleCodesByRoleCodes(roleList);
+        List<String> roleListStr = roleList.stream().map(AccountRole::getRoleCode).toList();
+        List<String> moduleList = roleModuleMapper.selectModuleCodesByRoleCodes(roleListStr);
         List<String> moduleScopesList = new ArrayList<>();
         // 5. 查数据范围并拼接（
         if (moduleList != null && !moduleList.isEmpty()) {
-            List<Scope> scopes = scopeMapper.selectValidScopesByUser(userId, roleList, moduleList);
+            List<Scope> scopes = scopeMapper.selectValidScopesByUser(userId, roleListStr, moduleList);
             moduleScopesList = scopes.stream()
                     .map(scope -> {
                         String scopeId = scope.getScopeId() != null ? scope.getScopeId().toString() : "0";
@@ -78,8 +99,11 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
                     .distinct()
                     .collect(Collectors.toList());
         }
-
-        String token = jwtUtil.createToken(userId,user.getDisplayName(),roleList,moduleScopesList);
+//        log.error(String.valueOf(moduleScopesList));
+        String tokenId =  UUID.randomUUID().toString();
+        String token = jwtUtil.createToken(userId,user.getDisplayName(),tokenId,roleListStr,moduleScopesList);
+        redisTemplate.opsForSet().add(ACCOUNT_TOKEN+userId, tokenId);
+        redisTemplate.expire(ACCOUNT_TOKEN+userId, ACCOUNT_TOKEN_TTL, TimeUnit.MINUTES);
 
         AccountVO.LoginVO loginVO = new AccountVO.LoginVO();
         Long expiresInSeconds = jwtUtil.getTokenExpiration() * 60;
@@ -89,7 +113,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     }
 
     @Override
-    public AccountVO.RegisterVO register(AccountDTO.RegisterDTO params) {
+    public AccountVO register(AccountDTO.RegisterDTO params) {
         String password = params.getPassword();
         String username = params.getUsername();
         String displayName = params.getDisplayName();
@@ -105,11 +129,111 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         account.setStatus(AccountStatus.PENDING);
         account.setCreatedAt(LocalDateTime.now());
         if (!this.save(account)) {
-            throw new ServiceException(ResultEnum.DEFAULT_ERROR);
+            throw new ServiceException(ResultEnum.WRITE_IN_DATABASE);
         }
-        AccountVO.RegisterVO registerVO = BeanConvertor.convert(account, AccountVO.RegisterVO::new);
+        AccountVO registerVO = BeanConvertor.convert(account, AccountVO::new);
         return registerVO;
     }
+
+    @Override
+    public void logout() {
+        clearAccountTokens(UserContext.getAccountId());
+    }
+
+    @Override
+    public AccountVO.UserInfoVO getMyInfo() {
+        Account account = this.getById(UserContext.getAccountId());
+        if (account == null) {
+            throw new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT);
+        }
+        return  BeanConvertor.convert(account, AccountVO.UserInfoVO::new);
+    }
+
+    @Override
+    public AccountVO.UserPermissionsVO getMyPermissions() {
+        AccountVO.UserPermissionsVO userPermissionsVO =
+                new AccountVO.UserPermissionsVO();
+        userPermissionsVO.setAccountId(UserContext.getAccountId());
+        List<Role> roleList = UserContext.getRoleCodes().stream()
+                .map(roleMapper::selectById)
+                .toList();
+        userPermissionsVO.setRoleList(roleList);
+        userPermissionsVO.setModuleScopes(UserContext.getModuleScopes());
+        return userPermissionsVO;
+    }
+
+    @Override
+    public PageResult<AccountVO> getAccounts(PageDTO pageDTO, String keyword, Integer status) {
+        int pageNum = pageDTO.getPage() < 1 ? 1 : pageDTO.getPage();
+        int pageSize = pageDTO.getSize() < 1 ? 10 : pageDTO.getSize();
+        Page<Account> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<Account> wrapper = new LambdaQueryWrapper<Account>()
+                .eq(status != null, Account::getStatus, status)
+                .like(keyword != null && !keyword.isBlank(),
+                        Account::getDisplayName, keyword)
+                .orderByDesc(Account::getCreatedAt);
+
+        IPage<Account> accountPage = accountMapper.selectPage(page, wrapper);
+
+        return PageConvertor.convert(accountPage, AccountVO::new);
+    }
+
+    @Override
+    public AccountVO.UserDetailsVO getAccountsByIds(Long accountId) {
+        Account account = this.lambdaQuery().eq(Account::getId, accountId).one();
+        if (account == null) {
+            throw new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT);
+        }
+        AccountVO accountVO = BeanConvertor.convert(account, AccountVO::new);
+        AccountVO.UserDetailsVO userDetailsVO = new AccountVO.UserDetailsVO();
+        userDetailsVO.setAccount(accountVO);
+        List<AccountRole> accountRoleList = accountRoleMapper.selectRoleCodesByUserId(accountId,true);
+        List<Role> roleList = accountRoleList.stream()
+                .map(AccountRole::getRoleCode)
+                .map(roleMapper::selectById)
+                .filter(Objects::nonNull)
+                .toList();
+        userDetailsVO.setRoleList(roleList);
+        return userDetailsVO;
+    }
+
+    @Override
+    public void setAccountStatus(Long accountId, Integer status) {
+        //只能修改为停用或者启用
+        if (status == null || status < 0 || status > 2) {
+            throw new ServiceException(ResultEnum.VALIDATE_FAILED);
+        }
+        Account account = this.lambdaQuery().eq(Account::getId, accountId).one();
+        if (account == null) {
+            throw new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT);
+        }
+        account.setStatus(status);
+        if (!this.updateById(account)) {
+            throw new ServiceException(ResultEnum.WRITE_IN_DATABASE);
+        }
+        //如果状态修改后不为正常后，清空可用token
+        if(status != AccountStatus.NORMAL) {
+            clearAccountTokens(accountId);
+        }
+    }
+
+    public void clearAccountTokens(Long accountId) {
+        String key = ACCOUNT_TOKEN + accountId;
+        Set<Object> tokenIds = redisTemplate.opsForSet().members(key);
+        if (tokenIds == null || tokenIds.isEmpty()) {
+            return;
+        }
+        for (Object tokenId : tokenIds) {
+            redisTemplate.opsForValue().set(
+                    DISABLE_TOKEN_ID + tokenId,
+                    "1",
+                    DISABLE_TOKEN_ID_TTL,
+                    TimeUnit.MINUTES
+            );
+        }
+        redisTemplate.delete(key);
+    }
+
 }
 
 

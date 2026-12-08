@@ -2,6 +2,7 @@ package com.hcc.qingfengpu.usersservice.service;
 
 import com.hcc.qingfengpu.usersservice.domain.entity.RoleModule;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.hcc.qingfengpu.usersservice.domain.vo.PermissionVO;
 
 /**
 * @author hcc64
@@ -10,4 +11,5 @@ import com.baomidou.mybatisplus.extension.service.IService;
 */
 public interface RoleModuleService extends IService<RoleModule> {
 
+    PermissionVO.RoleModulesVO getRoleModules(String roleCode);
 }

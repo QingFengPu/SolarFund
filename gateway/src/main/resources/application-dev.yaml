@@ -10,5 +10,5 @@ spring:
         file-extension: yaml
   config:
     import:
-      - optional:nacos:test?group=EnerAgent&refreshEnabled=true
+      - nacos:jwt_config?group=SolarFund&refreshEnabled=true
 

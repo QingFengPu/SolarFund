@@ -16,12 +16,14 @@
         id,account_id,role_code,valid_from,valid_to
     </sql>
 
-    <select id="selectRoleCodesByUserId" resultType="java.lang.String">
-        SELECT DISTINCT role_code
+    <select id="selectRoleCodesByUserId" resultMap="BaseResultMap">
+        SELECT *
         FROM iam_account_role
         WHERE account_id = #{userId}
-        AND valid_from &lt;= NOW()
-        AND (valid_to IS NULL OR valid_to &gt; NOW())
+        <if test="effectiveOnly != null and effectiveOnly">
+            AND valid_from &lt;= NOW()
+            AND (valid_to IS NULL OR valid_to &gt; NOW())
+        </if>
     </select>
 
 </mapper>

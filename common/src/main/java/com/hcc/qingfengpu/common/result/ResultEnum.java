@@ -7,13 +7,15 @@ import lombok.Getter;
 public enum ResultEnum {
     //默认错误
     DEFAULT_ERROR(999, "系统异常，请稍后重试"),
+    WRITE_IN_DATABASE(998,"写入数据库错误"),
 
     SUCCESS(200,"操作成功"),
     FAIL(500,"操作失败"),
 
-    VALIDATE_FAILED(404, "参数检验失败"),
+
     ERROR_PATH(405,"访问路径不存在"),
     MethodNotSupported(406,"请求方式错误"),
+    VALIDATE_FAILED(407, "参数检验失败"),
 
     NOT_FOUND_ACCOUNT(411,"用户不存在"),
     PASSWORD_ERROR(412,"密码错误"),
@@ -22,6 +24,7 @@ public enum ResultEnum {
 
     UNAUTHORIZED(401, "暂未登录或token已经过期"),
     FORBIDDEN(403, "没有相关权限");
+
 
 
     private final int code;

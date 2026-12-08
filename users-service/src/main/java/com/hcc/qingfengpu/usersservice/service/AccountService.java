@@ -1,5 +1,7 @@
 package com.hcc.qingfengpu.usersservice.service;
 
+import com.hcc.qingfengpu.common.dto.PageDTO;
+import com.hcc.qingfengpu.common.result.PageResult;
 import com.hcc.qingfengpu.usersservice.domain.dto.AccountDTO;
 import com.hcc.qingfengpu.usersservice.domain.entity.Account;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -15,5 +17,17 @@ public interface AccountService extends IService<Account> {
 
     AccountVO.LoginVO login(AccountDTO.LoginDTO params);
 
-    AccountVO.RegisterVO register(AccountDTO.RegisterDTO params);
+    AccountVO register(AccountDTO.RegisterDTO params);
+
+    void logout();
+
+    AccountVO.UserInfoVO getMyInfo();
+
+    AccountVO.UserPermissionsVO getMyPermissions();
+
+    PageResult<AccountVO>  getAccounts(@Valid PageDTO pageDTO, String keyword, Integer status);
+
+    AccountVO.UserDetailsVO getAccountsByIds(Long accountId);
+
+    void setAccountStatus(Long accountId, Integer status);
 }

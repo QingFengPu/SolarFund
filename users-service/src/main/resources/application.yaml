@@ -5,6 +5,21 @@ spring:
     name: users-service
   profiles:
     active: dev
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+  cache:
+    redis:
+      time-to-live: 360000000 # 缓存默认过期时间1小时（避免缓存永久有效）
+      cache-null-values: true # 缓存空值，解决缓存穿透
+
 
 
 

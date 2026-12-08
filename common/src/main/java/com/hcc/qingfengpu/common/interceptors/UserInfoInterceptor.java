@@ -40,10 +40,11 @@ public class UserInfoInterceptor implements HandlerInterceptor {
         try {
             Long accountId = Long.parseLong(accountIdStr);
             String displayName = request.getHeader(DISPLAY_NAME);
+            String tokenId = request.getHeader(TOKEN_ID);
             List<String> roleCodes = parseRoleCodes(request.getHeader(ROLE_CODES));
             List<ModuleScope> moduleScopes = parseModuleScopes(request.getHeader(MODULE_SCOPES));
 
-            UserInfo user = new UserInfo(accountId, displayName, roleCodes, moduleScopes);
+            UserInfo user = new UserInfo(accountId, displayName,tokenId, roleCodes, moduleScopes);
 
             UserContext.setUser(user);
 

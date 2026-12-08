@@ -1,5 +1,7 @@
 package com.hcc.qingfengpu.common.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.io.Serializable;
 
 /**
@@ -19,6 +21,8 @@ public record ModuleScope(
     /**
      * 判断是否为公司级范围
      */
+    //Jackson 默认会将符合 JavaBean 命名规则的 isXxx() 方法识别为 JSON 属性，因此序列化时输出了
+    @JsonIgnore
     public boolean isCompany() {
         return "COMPANY".equals(scopeType);
     }
@@ -26,6 +30,7 @@ public record ModuleScope(
     /**
      * 判断是否为地区级范围
      */
+    @JsonIgnore
     public boolean isRegion() {
         return "REGION".equals(scopeType);
     }
@@ -33,6 +38,7 @@ public record ModuleScope(
     /**
      * 判断是否为电站级范围
      */
+    @JsonIgnore
     public boolean isStation() {
         return "STATION".equals(scopeType);
     }

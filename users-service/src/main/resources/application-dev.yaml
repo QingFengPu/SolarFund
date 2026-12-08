@@ -11,6 +11,7 @@ spring:
   config:
     import:
       - nacos:database_config?group=SolarFund&refreshEnabled=true
+      - nacos:jwt_config?group=SolarFund&refreshEnabled=true
 
 #数据库名
 db_name: SF_user

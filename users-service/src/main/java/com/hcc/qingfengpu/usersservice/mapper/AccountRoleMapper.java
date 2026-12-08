@@ -15,7 +15,7 @@ import java.util.List;
 */
 @Mapper
 public interface AccountRoleMapper extends BaseMapper<AccountRole> {
-    List<String> selectRoleCodesByUserId(@Param("userId") Long userId);
+    List<AccountRole> selectRoleCodesByUserId(@Param("userId") Long userId,@Param("effectiveOnly") Boolean effectiveOnly);
 }
 
 

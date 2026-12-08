@@ -1,10 +1,14 @@
 package com.hcc.qingfengpu.usersservice.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.hcc.qingfengpu.common.utils.BeanConvertor;
 import com.hcc.qingfengpu.usersservice.domain.entity.Role;
+import com.hcc.qingfengpu.usersservice.domain.vo.PermissionVO;
 import com.hcc.qingfengpu.usersservice.service.RoleService;
 import com.hcc.qingfengpu.usersservice.mapper.RoleMapper;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
 * @author hcc64
@@ -14,6 +18,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role>
     implements RoleService{
+
+    @Override
+    public List<PermissionVO.RoleVO> getRoleList() {
+        return this.list().stream()
+                .map(role -> BeanConvertor.convert(role, PermissionVO.RoleVO::new))
+                .toList();
+    }
 
 }
 

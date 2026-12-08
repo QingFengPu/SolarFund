@@ -2,6 +2,9 @@ package com.hcc.qingfengpu.usersservice.service;
 
 import com.hcc.qingfengpu.usersservice.domain.entity.Scope;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.hcc.qingfengpu.usersservice.domain.vo.PermissionVO;
+
+import java.util.List;
 
 /**
 * @author hcc64
@@ -10,4 +13,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 */
 public interface ScopeService extends IService<Scope> {
 
+    List<PermissionVO.ScopesVO> getScopesById(Long accountId, Long assignmentId, String moduleCode, Boolean effectiveOnly);
+
+    Boolean clearScopesByAssignmentId(Long assignmentId);
 }

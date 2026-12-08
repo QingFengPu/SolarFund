@@ -1,7 +1,11 @@
 package com.hcc.qingfengpu.usersservice.service;
 
+import com.hcc.qingfengpu.usersservice.domain.dto.PermissionDTO;
 import com.hcc.qingfengpu.usersservice.domain.entity.AccountRole;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.hcc.qingfengpu.usersservice.domain.vo.PermissionVO;
+
+import java.util.List;
 
 /**
 * @author hcc64
@@ -10,4 +14,9 @@ import com.baomidou.mybatisplus.extension.service.IService;
 */
 public interface AccountRoleService extends IService<AccountRole> {
 
+    List<PermissionVO.RoleAssignmentsVO> getRoleAssignments(Long accountId, Boolean effectiveOnly);
+
+    PermissionVO.RoleAssignmentsVO setRoleAssignments(Long accountId, PermissionDTO.RoleAssignmentsDTO roleAssignmentsDTO);
+
+    void revokeRoleAssignments(Long accountId, Long assignmentId);
 }

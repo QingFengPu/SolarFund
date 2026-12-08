@@ -16,8 +16,11 @@ public class PageResult<T> {
     //数据列表
     private List<T> list;
 
+    private final long timestamp;
+
     // 无参构造函数
     public PageResult() {
+        this.timestamp = System.currentTimeMillis();
     }
     // 全参构造函数
     public PageResult(Integer pageNum, Integer pageSize, Long total, Integer totalPages, List<T> list) {
@@ -26,6 +29,7 @@ public class PageResult<T> {
         this.total = total;
         this.totalPages = totalPages;
         this.list = list;
+        this.timestamp = System.currentTimeMillis();
     }
     // 快速构建空分页结果
     public static <T> PageResult<T> empty() {

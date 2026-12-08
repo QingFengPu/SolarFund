@@ -1,5 +1,6 @@
 package com.hcc.qingfengpu.common.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.ser.std.ToStringSerializer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;

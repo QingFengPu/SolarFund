@@ -20,6 +20,16 @@ public interface ScopeMapper extends BaseMapper<Scope> {
             @Param("roleCodes") List<String> roleCodes,
             @Param("moduleCodes") List<String> moduleCodes
     );
+
+
+    List<Scope> selectScopesById(
+            @Param("accountId") Long accountId,
+            @Param("assignmentId") Long assignmentId,
+            @Param("moduleCode") String moduleCode,
+            @Param("effectiveOnly") Boolean effectiveOnly
+    );
+
+
 }
 
 

@@ -84,7 +84,6 @@ public class GlobalExceptionHandler {
     }
 
 
-
     // 异常
     @ExceptionHandler(Exception.class)
     public Result<Void> handleException(Exception e, HttpServletResponse response) {

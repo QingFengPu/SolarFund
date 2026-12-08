@@ -41,4 +41,25 @@
         AND (s.valid_to IS NULL OR s.valid_to &gt; NOW())
     </select>
 
+    <select id="selectScopesById" resultMap="BaseResultMap">
+        SELECT s.*
+        FROM iam_scope s
+        INNER JOIN iam_account_role ar
+        ON s.assignment_id = ar.id
+        WHERE ar.account_id = #{accountId}
+
+        <if test="assignmentId != null">
+            AND s.assignment_id = #{assignmentId}
+        </if>
+
+        <if test="moduleCode != null and moduleCode != ''">
+            AND s.module_code = #{moduleCode}
+        </if>
+
+        <if test="effectiveOnly != null and effectiveOnly">
+            AND s.valid_from &lt;= NOW()
+            AND (s.valid_to IS NULL OR s.valid_to &gt; NOW())
+        </if>
+    </select>
+
 </mapper>

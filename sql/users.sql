@@ -79,3 +79,166 @@ CREATE TABLE `iam_scope` (
                              FOREIGN KEY (`role_code`, `module_code`)
                                  REFERENCES `iam_role_module`(`role_code`, `module_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='模块范围授权表';
+
+
+START TRANSACTION;
+
+-- =============================================
+-- 1. 初始化角色
+-- =============================================
+INSERT INTO iam_role (role_code, role_name) VALUES
+                                                ('SYSTEM_ADMIN', '系统管理员'),
+                                                ('OPERATION_MANAGER', '运营管理人员'),
+                                                ('OPERATOR', '运维人员'),
+                                                ('TECH_MAINTAINER', '技术维护人员');
+
+
+-- =============================================
+-- 2. 初始化13个功能模块
+-- =============================================
+INSERT INTO iam_module (module_code, module_name) VALUES
+                                                      ('M01', '用户与模块权限'),
+                                                      ('M02', '电站与设备档案'),
+                                                      ('M03', '数据接入与质量管理'),
+                                                      ('M04', '运行监控'),
+                                                      ('M05', '发电预测与效果查询'),
+                                                      ('M06', '异常与巡检档案查询'),
+                                                      ('M07', '运维作业'),
+                                                      ('M08', '设备知识库管理'),
+                                                      ('M09', '设备知识问答'),
+                                                      ('M10', '运营分析助手'),
+                                                      ('M11', '算法与检测规则管理'),
+                                                      ('M12', '运营报表与导出'),
+                                                      ('M13', '操作日志与审计');
+
+
+-- =============================================
+-- 3. 系统管理员模块权限
+-- M01、M02、M03、M13
+-- =============================================
+INSERT INTO iam_role_module (role_code, module_code) VALUES
+                                                         ('SYSTEM_ADMIN', 'M01'),
+                                                         ('SYSTEM_ADMIN', 'M02'),
+                                                         ('SYSTEM_ADMIN', 'M03'),
+                                                         ('SYSTEM_ADMIN', 'M13');
+
+
+-- =============================================
+-- 4. 运营管理人员模块权限
+-- M04、M05、M06、M09、M10、M12
+-- =============================================
+INSERT INTO iam_role_module (role_code, module_code) VALUES
+                                                         ('OPERATION_MANAGER', 'M04'),
+                                                         ('OPERATION_MANAGER', 'M05'),
+                                                         ('OPERATION_MANAGER', 'M06'),
+                                                         ('OPERATION_MANAGER', 'M09'),
+                                                         ('OPERATION_MANAGER', 'M10'),
+                                                         ('OPERATION_MANAGER', 'M12');
+
+
+-- =============================================
+-- 5. 运维人员模块权限
+-- M04、M05、M06、M07、M09、M10、M12
+-- =============================================
+INSERT INTO iam_role_module (role_code, module_code) VALUES
+                                                         ('OPERATOR', 'M04'),
+                                                         ('OPERATOR', 'M05'),
+                                                         ('OPERATOR', 'M06'),
+                                                         ('OPERATOR', 'M07'),
+                                                         ('OPERATOR', 'M09'),
+                                                         ('OPERATOR', 'M10'),
+                                                         ('OPERATOR', 'M12');
+
+
+-- =============================================
+-- 6. 技术维护人员模块权限
+-- M04、M05、M06、M08、M09、M10、M11、M12
+-- =============================================
+INSERT INTO iam_role_module (role_code, module_code) VALUES
+                                                         ('TECH_MAINTAINER', 'M04'),
+                                                         ('TECH_MAINTAINER', 'M05'),
+                                                         ('TECH_MAINTAINER', 'M06'),
+                                                         ('TECH_MAINTAINER', 'M08'),
+                                                         ('TECH_MAINTAINER', 'M09'),
+                                                         ('TECH_MAINTAINER', 'M10'),
+                                                         ('TECH_MAINTAINER', 'M11'),
+                                                         ('TECH_MAINTAINER', 'M12');
+
+
+-- =============================================
+-- 5. 创建两个账号
+-- =============================================
+INSERT INTO iam_account (
+    id,
+    username,
+    display_name,
+    password,
+    status
+) VALUES
+      (1, 'admin', '系统管理员',
+       '$10$74W2ER/EY6ugQ1QcgO.gjeWbeEH7N.PtD.EjQPkCpSK6dOaAPsM/e', 1),
+      (2, 'tech', '技术维护人员',
+       '$10$74W2ER/EY6ugQ1QcgO.gjeWbeEH7N.PtD.EjQPkCpSK6dOaAPsM/e', 1);
+
+
+-- =============================================
+-- 6. 分配角色
+-- =============================================
+INSERT INTO iam_account_role (
+    account_id,
+    role_code,
+    valid_from,
+    valid_to
+) VALUES
+      (1, 'SYSTEM_ADMIN', CURRENT_TIMESTAMP(6), NULL),
+      (2, 'TECH_MAINTAINER', CURRENT_TIMESTAMP(6), NULL);
+
+
+-- =============================================
+-- 7. 授予系统管理员平台级数据范围
+-- =============================================
+INSERT INTO iam_scope (
+    assignment_id,
+    role_code,
+    module_code,
+    scope_type,
+    scope_id,
+    valid_from,
+    valid_to
+)
+SELECT
+    1,
+    'SYSTEM_ADMIN',
+    module_code,
+    'PLATFORM',
+    NULL,
+    CURRENT_TIMESTAMP(6),
+    NULL
+FROM iam_module
+WHERE module_code IN ('M01', 'M02', 'M03', 'M13');
+
+
+-- =============================================
+-- 8. 授予技术维护人员平台级数据范围
+-- =============================================
+INSERT INTO iam_scope (
+    assignment_id,
+    role_code,
+    module_code,
+    scope_type,
+    scope_id,
+    valid_from,
+    valid_to
+)
+SELECT
+    2,
+    'TECH_MAINTAINER',
+    module_code,
+    'PLATFORM',
+    NULL,
+    CURRENT_TIMESTAMP(6),
+    NULL
+FROM iam_module
+WHERE module_code IN ('M04', 'M05', 'M06', 'M08', 'M09', 'M10', 'M11', 'M12');
+
+COMMIT;

@@ -2,6 +2,9 @@ package com.hcc.qingfengpu.usersservice.service;
 
 import com.hcc.qingfengpu.usersservice.domain.entity.Role;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.hcc.qingfengpu.usersservice.domain.vo.PermissionVO;
+
+import java.util.List;
 
 /**
 * @author hcc64
@@ -9,5 +12,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 * @createDate 2026-12-05 20:39:30
 */
 public interface RoleService extends IService<Role> {
+
+    List<PermissionVO.RoleVO> getRoleList();
 
 }

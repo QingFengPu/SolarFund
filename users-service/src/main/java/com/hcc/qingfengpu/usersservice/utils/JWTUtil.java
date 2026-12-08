@@ -60,6 +60,7 @@ public class JWTUtil {
     public String createToken(
             Long accountId,
             String displayName,
+            String tokenId,
             List<String> roleCodes,
             List<String> moduleScopesData
     ) {
@@ -73,7 +74,7 @@ public class JWTUtil {
         return Jwts.builder()
                 .subject("EnerAgent")
                 .issuer("EnerAgent")
-                .id(UUID.randomUUID().toString())
+                .id(tokenId)
                 .claim("accountId", accountId)
                 .claim("displayName", displayName)
                 .claim("roleCodes", roleCodes == null
@@ -161,5 +162,12 @@ public class JWTUtil {
             }
         }
         return result;
+    }
+
+    /**
+     * 获取JWT唯一标识
+     */
+    public String getTokenId(Claims claims) {
+        return claims == null ? null : claims.getId();
     }
 }

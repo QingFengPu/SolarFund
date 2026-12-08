@@ -167,4 +167,11 @@ public class JWTUtil {
         }
         return result;
     }
+
+    /**
+     * 获取JWT唯一标识
+     */
+    public String getTokenId(Claims claims) {
+        return claims == null ? null : claims.getId();
+    }
 }
