@@ -8,6 +8,8 @@ DROP TABLE IF EXISTS `iam_module`;
 DROP TABLE IF EXISTS `iam_role`;
 DROP TABLE IF EXISTS `iam_account`;
 
+DROP TABLE IF EXISTS `audit_outbox`;
+
 
 -- 账号
 CREATE TABLE `iam_account` (
@@ -79,6 +81,25 @@ CREATE TABLE `iam_scope` (
                              FOREIGN KEY (`role_code`, `module_code`)
                                  REFERENCES `iam_role_module`(`role_code`, `module_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='模块范围授权表';
+
+
+CREATE TABLE `audit_outbox` (
+                                `outbox_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '待投递记录编号',
+                                `source_event_key` BINARY(32) NOT NULL COMMENT '幂等事件键',
+                                `payload` JSON NOT NULL COMMENT '待投递事件及对象引用的版本化数据',
+                                `created_at` DATETIME(6) NOT NULL COMMENT '进入待投递队列的时间',
+                                `next_attempt_at` DATETIME(6) NOT NULL COMMENT '下次允许发送的时间',
+                                `attempt_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '任务已被领取次数',
+                                `lease_token` BINARY(16) DEFAULT NULL COMMENT '当前投递任务持有令牌',
+                                `lease_until` DATETIME(6) DEFAULT NULL COMMENT '当前投递租约过期时间',
+                                `sent_at` DATETIME(6) DEFAULT NULL COMMENT '审计数据确认入库的时间',
+                                PRIMARY KEY (`outbox_id`),
+                                UNIQUE KEY `uk_source_event_key` (`source_event_key`),
+                                KEY `idx_outbox_dispatch` (`sent_at`, `next_attempt_at`, `outbox_id`)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_0900_ai_ci
+    COMMENT='待投递审计事件表';
 
 
 START TRANSACTION;

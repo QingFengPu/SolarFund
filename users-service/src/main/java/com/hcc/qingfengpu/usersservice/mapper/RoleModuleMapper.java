@@ -16,6 +16,14 @@ import java.util.List;
 @Mapper
 public interface RoleModuleMapper extends BaseMapper<RoleModule> {
     List<String> selectModuleCodesByRoleCodes(@Param("roleCodes") List<String> roleCodes);
+
+    /**
+     * 判断指定角色是否拥有指定模块的权限
+     * @param roleCode 角色编码
+     * @param moduleCode 模块编码
+     * @return true 如果角色拥有该模块权限，false 否则
+     */
+    Integer selectCountByRoleAndModule(@Param("roleCode") String roleCode, @Param("moduleCode") String moduleCode);
 }
 
 

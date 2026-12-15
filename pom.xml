@@ -34,6 +34,7 @@
         <mybatis-generator.version>1.4.2</mybatis-generator.version>
         <jjwt.version>0.12.6</jjwt.version>
         <common-version>0.0.1-SNAPSHOT</common-version>
+        <audit-client-version>0.0.1-SNAPSHOT</audit-client-version>
     </properties>
 
     <modules>
@@ -41,6 +42,7 @@
         <module>gateway</module>
         <module>api</module>
         <module>users-service</module>
+        <module>audit-client</module>
         <module>audit-service</module>
     </modules>
 
@@ -116,6 +118,13 @@
                 <artifactId>common</artifactId>
                 <version>${common-version}</version>
             </dependency>
+
+            <dependency>
+                <groupId>com.hcc.qingfengpu</groupId>
+                <artifactId>audit-client</artifactId>
+                <version>${audit-client-version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 

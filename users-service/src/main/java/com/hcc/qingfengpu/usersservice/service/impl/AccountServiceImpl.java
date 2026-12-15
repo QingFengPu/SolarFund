@@ -4,6 +4,16 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
+import com.hcc.qingfengpu.auditclient.mapper.AuditOutboxMapper;
+import com.hcc.qingfengpu.auditclient.service.AuditOutboxService;
+import com.hcc.qingfengpu.auditclient.utils.AuditEventBuilder;
+import com.hcc.qingfengpu.auditclient.utils.AuditObjectBuilder;
+import com.hcc.qingfengpu.common.constant.ModuleConstants;
+import com.hcc.qingfengpu.common.constant.audit.AuditAction;
+import com.hcc.qingfengpu.common.constant.audit.AuditDomain;
+import com.hcc.qingfengpu.common.constant.audit.AuditObjectType;
+import com.hcc.qingfengpu.common.constant.audit.AuditResult;
 import com.hcc.qingfengpu.common.constant.status.AccountStatus;
 import com.hcc.qingfengpu.common.dto.PageDTO;
 import com.hcc.qingfengpu.common.exception.ServiceException;
@@ -20,11 +30,13 @@ import com.hcc.qingfengpu.usersservice.domain.entity.Scope;
 import com.hcc.qingfengpu.usersservice.domain.vo.AccountVO;
 import com.hcc.qingfengpu.usersservice.mapper.*;
 import com.hcc.qingfengpu.usersservice.service.AccountService;
+import com.hcc.qingfengpu.usersservice.utils.ClearUtil;
 import com.hcc.qingfengpu.usersservice.utils.JWTUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -60,6 +72,10 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
 
     private final RedisTemplate<String, Object> redisTemplate;
 
+    private final ClearUtil clearUtil;
+
+    private final AuditOutboxService auditOutboxService;
+
 
 //    暂时用BCrypt加密
     @Override
@@ -74,9 +90,9 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         if (!encoder.matches(password, user.getPassword())) {
             throw new ServiceException(ResultEnum.PASSWORD_ERROR);
         }
-        if (user.getStatus() == 0) {
+        if (user.getStatus() == AccountStatus.DISABLED) {
             throw new ServiceException(ResultEnum.ACCOUNT_DISABLED);
-        } else if (user.getStatus() == 2) {
+        } else if (user.getStatus() == AccountStatus.PENDING) {
             throw new ServiceException(ResultEnum.ACCOUNT_DISABLED,"该账号正在审核中··");
         }
         Long userId = user.getId();
@@ -111,7 +127,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         loginVO.setExpiresIn(expiresInSeconds);
         return loginVO;
     }
-
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public AccountVO register(AccountDTO.RegisterDTO params) {
         String password = params.getPassword();
@@ -129,15 +145,33 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         account.setStatus(AccountStatus.PENDING);
         account.setCreatedAt(LocalDateTime.now());
         if (!this.save(account)) {
-            throw new ServiceException(ResultEnum.WRITE_IN_DATABASE);
+            throw new ServiceException(ResultEnum.WRITE_DATABASE_ERROR);
         }
         AccountVO registerVO = BeanConvertor.convert(account, AccountVO::new);
+
+        // 构造审计事件
+        AuditEventMessage message = AuditEventBuilder
+                .create(AuditDomain.DOMAIN_IAM, null, ModuleConstants.MODULE_M01, AuditAction.ACCOUNT_REGISTER)
+                .result(AuditResult.SUCCESS)
+                .after(Map.of(
+                        "accountId", account.getId(),
+                        "username", account.getUsername(),
+                        "displayName", account.getDisplayName(),
+                        "status", account.getStatus()
+                ))
+                .objects(List.of(
+                        AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT,
+                                account.getId().toString())
+                ))
+                .build();
+        // 保存审计事件到 Outbox
+        auditOutboxService.saveEvent(message);
         return registerVO;
     }
 
     @Override
     public void logout() {
-        clearAccountTokens(UserContext.getAccountId());
+        clearUtil.clearAccountTokens(UserContext.getAccountId());
     }
 
     @Override
@@ -200,7 +234,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     @Override
     public void setAccountStatus(Long accountId, Integer status) {
         //只能修改为停用或者启用
-        if (status == null || status < 0 || status > 2) {
+        if (status == null || status < AccountStatus.DISABLED || status > AccountStatus.PENDING) {
             throw new ServiceException(ResultEnum.VALIDATE_FAILED);
         }
         Account account = this.lambdaQuery().eq(Account::getId, accountId).one();
@@ -209,31 +243,13 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         }
         account.setStatus(status);
         if (!this.updateById(account)) {
-            throw new ServiceException(ResultEnum.WRITE_IN_DATABASE);
+            throw new ServiceException(ResultEnum.WRITE_DATABASE_ERROR);
         }
         //如果状态修改后不为正常后，清空可用token
         if(status != AccountStatus.NORMAL) {
-            clearAccountTokens(accountId);
+            clearUtil.clearAccountTokens(accountId);
         }
     }
-
-    public void clearAccountTokens(Long accountId) {
-        String key = ACCOUNT_TOKEN + accountId;
-        Set<Object> tokenIds = redisTemplate.opsForSet().members(key);
-        if (tokenIds == null || tokenIds.isEmpty()) {
-            return;
-        }
-        for (Object tokenId : tokenIds) {
-            redisTemplate.opsForValue().set(
-                    DISABLE_TOKEN_ID + tokenId,
-                    "1",
-                    DISABLE_TOKEN_ID_TTL,
-                    TimeUnit.MINUTES
-            );
-        }
-        redisTemplate.delete(key);
-    }
-
 }
 
 

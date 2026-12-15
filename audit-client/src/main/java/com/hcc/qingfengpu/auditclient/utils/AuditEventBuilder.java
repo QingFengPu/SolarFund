@@ -1,0 +1,74 @@
+package com.hcc.qingfengpu.auditclient.utils;
+
+import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
+import com.hcc.qingfengpu.auditclient.dto.AuditObjectMessage;
+import org.slf4j.MDC;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+
+public class AuditEventBuilder {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final AuditEventMessage message = new AuditEventMessage();
+
+    private AuditEventBuilder(String sourceDomain, Long accountId,
+                              String moduleCode, String action) {
+
+        message.setSourceDomain(sourceDomain);
+        message.setSourceEventKey(generateEventKey());
+        message.setTraceId(MDC.get("traceId"));
+        message.setActorKind(accountId == null ? "SYSTEM" : "ACCOUNT");
+        message.setAccountId(accountId);
+        message.setModuleCode(moduleCode);
+        message.setAction(action);
+        message.setOccurredAt(LocalDateTime.now(ZoneOffset.UTC));
+    }
+
+    public static AuditEventBuilder create(
+            String sourceDomain, Long accountId,
+            String moduleCode, String action) {
+        return new AuditEventBuilder(sourceDomain, accountId, moduleCode, action);
+    }
+
+    public AuditEventBuilder result(String result) {
+        message.setResult(result);
+        return this;
+    }
+
+    public AuditEventBuilder reason(String reasonCode) {
+        message.setReasonCode(reasonCode);
+        return this;
+    }
+
+    public AuditEventBuilder before(Map<String, Object> beforeSummary) {
+        message.setBeforeSummary(beforeSummary);
+        return this;
+    }
+
+    public AuditEventBuilder after(Map<String, Object> afterSummary) {
+        message.setAfterSummary(afterSummary);
+        return this;
+    }
+
+    public AuditEventBuilder objects(List<AuditObjectMessage> objects) {
+        message.setObjects(objects);
+        return this;
+    }
+
+    public AuditEventMessage build() {
+        return message;
+    }
+
+    private static String generateEventKey() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
+}

@@ -1,5 +1,6 @@
 package com.hcc.qingfengpu.usersservice.service;
 
+import com.hcc.qingfengpu.usersservice.domain.dto.PermissionDTO;
 import com.hcc.qingfengpu.usersservice.domain.entity.Scope;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.hcc.qingfengpu.usersservice.domain.vo.PermissionVO;
@@ -15,5 +16,9 @@ public interface ScopeService extends IService<Scope> {
 
     List<PermissionVO.ScopesVO> getScopesById(Long accountId, Long assignmentId, String moduleCode, Boolean effectiveOnly);
 
-    Boolean clearScopesByAssignmentId(Long assignmentId);
+    void clearScopesByAssignmentId(Long assignmentId);
+
+    PermissionVO.ScopesVO setScopesById(Long accountId, Long assignmentId, PermissionDTO.SetPermissionDTO param, Boolean forceLogout);
+
+    void revokeScopes(Long accountId, Long assignmentId, Long scopeId, PermissionDTO.RevokeDTO revokeDTO);
 }

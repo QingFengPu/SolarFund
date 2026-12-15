@@ -14,9 +14,11 @@ import java.util.List;
 */
 public interface AccountRoleService extends IService<AccountRole> {
 
-    List<PermissionVO.RoleAssignmentsVO> getRoleAssignments(Long accountId, Boolean effectiveOnly);
+    List<PermissionVO.RoleAssignmentsVO> getRoleAssignmentsList(Long accountId, Boolean effectiveOnly);
 
-    PermissionVO.RoleAssignmentsVO setRoleAssignments(Long accountId, PermissionDTO.RoleAssignmentsDTO roleAssignmentsDTO);
+    PermissionVO.RoleAssignmentsVO setRoleAssignments(Long accountId, PermissionDTO.RoleAssignmentsDTO roleAssignmentsDTO,Boolean forceLogout);
 
-    void revokeRoleAssignments(Long accountId, Long assignmentId);
+    void revokeRoleAssignments(Long accountId, Long assignmentId, PermissionDTO.RevokeDTO revokeDTO);
+
 }
+

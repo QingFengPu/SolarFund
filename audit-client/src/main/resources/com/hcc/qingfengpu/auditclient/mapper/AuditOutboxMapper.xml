@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.auditclient.mapper.AuditOutboxMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.auditclient.entity.AuditOutbox">
+            <id property="outboxId" column="outbox_id" />
+            <result property="payload" column="payload" />
+            <result property="createdAt" column="created_at" />
+            <result property="nextAttemptAt" column="next_attempt_at" />
+            <result property="attemptCount" column="attempt_count" />
+            <result property="leaseUntil" column="lease_until" />
+            <result property="sentAt" column="sent_at" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        outbox_id,payload,created_at,next_attempt_at,attempt_count,lease_until,
+        sent_at,source_event_key,lease_token
+    </sql>
+</mapper>

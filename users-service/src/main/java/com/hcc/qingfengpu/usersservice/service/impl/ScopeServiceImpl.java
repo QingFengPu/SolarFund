@@ -1,13 +1,20 @@
 package com.hcc.qingfengpu.usersservice.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.hcc.qingfengpu.common.exception.ServiceException;
+import com.hcc.qingfengpu.common.result.ResultEnum;
 import com.hcc.qingfengpu.common.utils.BeanConvertor;
+import com.hcc.qingfengpu.usersservice.domain.dto.PermissionDTO;
+import com.hcc.qingfengpu.usersservice.domain.entity.AccountRole;
 import com.hcc.qingfengpu.usersservice.domain.entity.Scope;
 import com.hcc.qingfengpu.usersservice.domain.vo.PermissionVO;
+import com.hcc.qingfengpu.usersservice.mapper.AccountRoleMapper;
+import com.hcc.qingfengpu.usersservice.mapper.RoleModuleMapper;
 import com.hcc.qingfengpu.usersservice.service.ScopeService;
 import com.hcc.qingfengpu.usersservice.mapper.ScopeMapper;
+import com.hcc.qingfengpu.usersservice.utils.ClearUtil;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -19,8 +26,17 @@ import java.util.List;
 * @createDate 2026-12-05 20:39:30
 */
 @Service
+@RequiredArgsConstructor
 public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
     implements ScopeService{
+
+    private final AccountRoleMapper accountRoleMapper;
+
+    private final ClearUtil clearUtil;
+
+    private final RoleModuleMapper roleModuleMapper;
+
+
     @Override
     public List<PermissionVO.ScopesVO> getScopesById(Long accountId, Long assignmentId, String moduleCode, Boolean effectiveOnly) {
         List<Scope> scopes = this.baseMapper.selectScopesById(accountId, assignmentId, moduleCode, effectiveOnly);
@@ -38,7 +54,7 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
     }
 
     @Override
-    public Boolean clearScopesByAssignmentId(Long assignmentId) {
+    public void clearScopesByAssignmentId(Long assignmentId) {
         LocalDateTime now = LocalDateTime.now();
         LambdaUpdateWrapper<Scope> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(Scope::getAssignmentId, assignmentId)
@@ -46,7 +62,83 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
                         .or()
                         .gt(Scope::getValidTo, now))
                 .set(Scope::getValidTo, now);
-        return this.baseMapper.update(null, wrapper) >= 0;
+        this.baseMapper.update(null, wrapper);
+    }
+
+    @Override
+    public PermissionVO.ScopesVO setScopesById(Long accountId, Long assignmentId, PermissionDTO.SetPermissionDTO param, Boolean forceLogout) {
+        //查询AccountRoleMapper得到关联
+        AccountRole accountRole = accountRoleMapper.selectById(assignmentId);
+        if (accountRole == null) {
+            throw new ServiceException(ResultEnum.RADE_DATABASE_ERROR);
+        }
+        if (!accountRole.getAccountId().equals(accountId)) {
+            throw new ServiceException(ResultEnum.RELATION_ACCOUNT_ERROR);
+        }
+//        判断模块是否匹配（直接查询而不是获取全量模块列表）
+        String moduleCode = param.getModuleCode();
+        Integer count = roleModuleMapper.selectCountByRoleAndModule(accountRole.getRoleCode(), moduleCode);
+        if (count == null || count == 0) {
+            throw new ServiceException(ResultEnum.VALIDATE_FAILED, "所选模块与角色不匹配");
+        }
+
+        //日期判断
+        LocalDateTime validFrom = param.getValidFrom();
+        LocalDateTime validTo = param.getValidTo();
+        if (validTo != null && validTo.isBefore(validFrom)) {
+            throw new ServiceException(ResultEnum.VALIDATE_FAILED,"所选日期错误");
+        }
+        //scopeType 与 scopeId 组合必须合法；公司、地区、电站对象必须存在（暂空）
+        Scope scope = BeanConvertor.convert(param, Scope::new);
+        scope.setAssignmentId(assignmentId);
+        scope.setRoleCode(accountRole.getRoleCode());
+        if(!this.save(scope)) {
+            throw new ServiceException(ResultEnum.WRITE_DATABASE_ERROR);
+        }
+        PermissionVO.ScopesVO scopesVO = BeanConvertor.convert(scope, PermissionVO.ScopesVO::new);
+        scopesVO.setEffective(true);
+        boolean force = forceLogout == null || forceLogout;
+        //强制下线
+        if (force) {
+            clearUtil.clearAccountTokens(accountId);
+        }
+        return scopesVO;
+    }
+
+    @Override
+    public void revokeScopes(Long accountId, Long assignmentId, Long scopeId, PermissionDTO.RevokeDTO revokeDTO) {
+        boolean forceLogout = revokeDTO == null || revokeDTO.getForceLogout() == null || revokeDTO.getForceLogout();
+        LocalDateTime revokeAt = revokeDTO != null ? revokeDTO.getRevokeAt() : null;
+        // 查询Scope
+        Scope scope = this.getById(scopeId);
+        if (scope == null) {
+            throw new ServiceException(ResultEnum.RADE_DATABASE_ERROR);
+        }
+        // 判断Scope是否属于指定的角色关联
+        if (!assignmentId.equals(scope.getAssignmentId())) {
+            throw new ServiceException(ResultEnum.VALIDATE_FAILED, "权限范围与角色关联不匹配");
+        }
+        // 查询AccountRoleMapper得到关联
+        AccountRole accountRole = accountRoleMapper.selectById(scope.getAssignmentId());
+        if (accountRole == null) {
+            throw new ServiceException(ResultEnum.RADE_DATABASE_ERROR);
+        }
+        if (!accountId.equals(accountRole.getAccountId())) {
+            throw new ServiceException(ResultEnum.RELATION_ACCOUNT_ERROR);
+        }
+        // 校验撤销时间
+        LocalDateTime now = LocalDateTime.now();
+        if (revokeAt == null || revokeAt.isBefore(now)) {
+            revokeAt = now;
+        }
+        scope.setValidTo(revokeAt);
+        if (!this.updateById(scope)) {
+            throw new ServiceException(ResultEnum.WRITE_DATABASE_ERROR);
+        }
+        //强制下线
+        if (forceLogout) {
+            clearUtil.clearAccountTokens(accountId);
+        }
     }
 }
 

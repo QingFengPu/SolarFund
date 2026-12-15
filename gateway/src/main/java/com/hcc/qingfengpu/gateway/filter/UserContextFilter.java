@@ -3,6 +3,7 @@ package com.hcc.qingfengpu.gateway.filter;
 import com.hcc.qingfengpu.common.dto.ModuleScope;
 import com.hcc.qingfengpu.common.dto.UserInfo;
 import com.hcc.qingfengpu.common.exception.UnauthorizedException;
+import com.hcc.qingfengpu.common.utils.UserContext;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,7 @@ import static com.hcc.qingfengpu.common.constant.RedisConstants.DISABLE_TOKEN_ID
  * 用户上下文过滤器
  * 将认证后的用户信息注入到请求头，供下游服务使用
  * 同时清除客户端可能伪造的内部请求头，确保安全性
+ * 在请求完成后清理 ThreadLocal，防止线程池复用时信息泄露
  */
 @Slf4j
 @Component
@@ -60,11 +62,16 @@ public class UserContextFilter implements GlobalFilter, Ordered {
                         return chain.filter(exchange);
                     }
                     Object temp = redisTemplate.opsForValue().get(DISABLE_TOKEN_ID + user.tokenId());
+//                    log.error(DISABLE_TOKEN_ID + "{}", user.tokenId());
                     if (temp != null) {
                         return Mono.error(
                                 new UnauthorizedException("Token无效或已过期")
                         );
                     }
+
+                    // 设置用户信息到 ThreadLocal（供下游服务访问）
+                    UserContext.setUser(user);
+
                     // 序列化角色编码：ADMIN,OPERATOR
                     String roleCodesStr = String.join(",", user.roleCodes());
 
@@ -92,7 +99,9 @@ public class UserContextFilter implements GlobalFilter, Ordered {
                             .header(MODULE_SCOPES, moduleScopesStr)
                             .build();
 
-                    return chain.filter(exchange.mutate().request(mutatedRequest).build());
+                    // 在响应返回时清理 ThreadLocal，防止线程池复用时信息泄露
+                    return chain.filter(exchange.mutate().request(mutatedRequest).build())
+                            .doFinally(signalType -> UserContext.removeUser());
                 })
                 .switchIfEmpty(chain.filter(exchange));  // 未认证的请求直接放行
     }

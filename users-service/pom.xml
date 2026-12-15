@@ -27,11 +27,19 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+
         <!--common-->
         <dependency>
             <groupId>com.hcc.qingfengpu</groupId>
             <artifactId>common</artifactId>
         </dependency>
+
+        <!--audit-client-->
+        <dependency>
+            <groupId>com.hcc.qingfengpu</groupId>
+            <artifactId>audit-client</artifactId>
+        </dependency>
+
         <!--nacos discovery-->
         <dependency>
             <groupId>com.alibaba.cloud</groupId>

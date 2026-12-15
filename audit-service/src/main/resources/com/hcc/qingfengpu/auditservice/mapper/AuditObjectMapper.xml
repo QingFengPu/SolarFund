@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.auditservice.mapper.AuditObjectMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.auditservice.domain.entity.AuditObject">
+            <id property="objectRefId" column="object_ref_id" />
+            <result property="eventId" column="event_id" />
+            <result property="objectDomain" column="object_domain" />
+            <result property="objectType" column="object_type" />
+            <result property="objectId" column="object_id" />
+            <result property="versionRef" column="version_ref" />
+            <result property="actionRef" column="action_ref" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        object_ref_id,event_id,object_domain,object_type,object_id,version_ref,
+        action_ref
+    </sql>
+</mapper>

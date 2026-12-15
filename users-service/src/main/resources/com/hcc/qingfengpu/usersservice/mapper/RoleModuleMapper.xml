@@ -22,4 +22,11 @@
         </foreach>
     </select>
 
+    <select id="selectCountByRoleAndModule" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM iam_role_module
+        WHERE role_code = #{roleCode}
+          AND module_code = #{moduleCode}
+    </select>
+
 </mapper>
