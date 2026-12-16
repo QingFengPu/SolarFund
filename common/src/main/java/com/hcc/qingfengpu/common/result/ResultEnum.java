@@ -25,7 +25,9 @@ public enum ResultEnum {
     RELATION_ACCOUNT_ERROR(415,"无法关联相关用户"),
 
     UNAUTHORIZED(401, "暂未登录或token已经过期"),
-    FORBIDDEN(403, "没有相关权限");
+    FORBIDDEN(403, "没有相关权限"),
+
+    AUDIT_SEND_ERROR(416,"审计日志发送出现异常");
 
 
 

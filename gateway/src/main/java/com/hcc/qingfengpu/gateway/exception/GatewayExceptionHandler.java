@@ -1,7 +1,7 @@
 package com.hcc.qingfengpu.gateway.exception;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.hcc.qingfengpu.common.exception.UnauthorizedException;
 import com.hcc.qingfengpu.common.result.Result;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class GatewayExceptionHandler implements WebExceptionHandler {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     @Override
     public Mono<Void> handle(ServerWebExchange exchange, Throwable ex) {
@@ -43,11 +43,11 @@ public class GatewayExceptionHandler implements WebExceptionHandler {
         // 这里替换成你项目中 Result 的实际构造方式
         Result<Void> result = Result.fail(message);
         try {
-            byte[] bytes = objectMapper.writeValueAsBytes(result);
+            byte[] bytes = jsonMapper.writeValueAsBytes(result);
             DataBuffer buffer = exchange.getResponse()
                     .bufferFactory().wrap(bytes);
             return exchange.getResponse().writeWith(Mono.just(buffer));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return Mono.error(e);
         }
     }

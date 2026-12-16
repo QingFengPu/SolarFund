@@ -101,12 +101,6 @@
             <artifactId>spring-rabbit</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!--json处理-->
-        <dependency>
-            <groupId>com.fasterxml.jackson.dataformat</groupId>
-            <artifactId>jackson-dataformat-xml</artifactId>
-            <scope>provided</scope>
-        </dependency>
     </dependencies>
 
 

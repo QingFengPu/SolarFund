@@ -1,6 +1,6 @@
 package com.hcc.qingfengpu.gateway.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.hcc.qingfengpu.gateway.filter.AuthenticationFilter;
 import com.hcc.qingfengpu.gateway.utils.JWTUtil;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ public class SecurityConfig {
 
     private final JWTUtil jwtUtil;
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(
@@ -49,7 +49,7 @@ public class SecurityConfig {
 
                 // JWT 认证过滤器
                 .addFilterAt(
-                        new AuthenticationFilter(jwtUtil,objectMapper),
+                        new AuthenticationFilter(jwtUtil, jsonMapper),
                         SecurityWebFiltersOrder.AUTHENTICATION
                 )
                 .build();

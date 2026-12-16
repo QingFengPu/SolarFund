@@ -13,7 +13,6 @@ import java.util.List;
 * @createDate 2026-12-05 20:39:30
 * @Entity com.hcc.qingfengpu.usersservice.domain.entity.Scope
 */
-@Mapper
 public interface ScopeMapper extends BaseMapper<Scope> {
     List<Scope> selectValidScopesByUser(
             @Param("userId") Long userId,

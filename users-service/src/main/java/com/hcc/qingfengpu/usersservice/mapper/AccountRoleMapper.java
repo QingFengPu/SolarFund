@@ -13,7 +13,6 @@ import java.util.List;
 * @createDate 2026-12-05 20:39:30
 * @Entity com.hcc.qingfengpu.usersservice.domain.entity.AccountRole
 */
-@Mapper
 public interface AccountRoleMapper extends BaseMapper<AccountRole> {
     List<AccountRole> selectRoleCodesByUserId(@Param("userId") Long userId,@Param("effectiveOnly") Boolean effectiveOnly);
 }

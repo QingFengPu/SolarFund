@@ -2,6 +2,10 @@ package com.hcc.qingfengpu.auditclient.entity;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 /**
@@ -9,11 +13,13 @@ import lombok.Data;
 * @TableName audit_outbox
 */
 @Data
+@TableName("audit_outbox")
 public class AuditOutbox implements Serializable {
 
     /**
     * 待投递记录编号
     */
+    @TableId(value = "outbox_id", type = IdType.AUTO)
     private Long outboxId;
     /**
     * 待投递事件及对象引用的版本化数据

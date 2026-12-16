@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
 * @author hcc64
 * @description 针对表【audit_outbox(待投递审计事件表)】的数据库操作Service
@@ -23,4 +25,9 @@ public interface AuditOutboxService extends IService<AuditOutbox> {
             rollbackFor = Exception.class
     )
     void saveFailureEvent(AuditEventMessage message);
+
+    @Transactional
+    List<AuditOutbox> getReadyOutbox(int limit);
+
+    void retryOutbox(Long outboxId, byte[] leaseToken, int attemptCount);
 }

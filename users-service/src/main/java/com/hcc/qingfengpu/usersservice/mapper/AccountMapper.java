@@ -10,7 +10,6 @@ import org.apache.ibatis.annotations.Mapper;
 * @createDate 2026-12-05 20:39:30
 * @Entity com.hcc.qingfengpu.usersservice.domain.entity.Account
 */
-@Mapper
 public interface AccountMapper extends BaseMapper<Account> {
 
 }

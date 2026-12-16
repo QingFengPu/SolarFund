@@ -13,7 +13,6 @@ import java.util.List;
 * @createDate 2026-12-05 20:39:30
 * @Entity com.hcc.qingfengpu.usersservice.domain.entity.RoleModule
 */
-@Mapper
 public interface RoleModuleMapper extends BaseMapper<RoleModule> {
     List<String> selectModuleCodesByRoleCodes(@Param("roleCodes") List<String> roleCodes);
 

@@ -1,8 +1,11 @@
 package com.hcc.qingfengpu.auditclient.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hcc.qingfengpu.auditclient.config.AuditClientConfig;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
 import com.hcc.qingfengpu.auditclient.entity.AuditOutbox;
 import com.hcc.qingfengpu.auditclient.mapper.AuditOutboxMapper;
@@ -13,8 +16,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.HexFormat;
+import java.util.List;
 
 /**
  * @author hcc64
@@ -28,7 +31,11 @@ public class AuditOutboxServiceImpl
         extends ServiceImpl<AuditOutboxMapper, AuditOutbox>
         implements AuditOutboxService {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
+
+    private final AuditClientConfig  auditClientConfig;
+
+    private final AuditOutboxMapper auditOutboxMapper;
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -51,25 +58,25 @@ public class AuditOutboxServiceImpl
     }
 
     // 实际保存逻辑
-    private void saveToOutbox(AuditEventMessage message) {
+    public void saveToOutbox(AuditEventMessage message) {
 
         // 生成32字节随机事件键
         byte[] eventKey = new byte[32];
         RANDOM.nextBytes(eventKey);
-
+//     转为字符串方便rabbitmq传输
         String eventKeyHex = HexFormat.of().formatHex(eventKey);
         message.setSourceEventKey(eventKeyHex);
 
         // 将完整审计事件转换为JSON
         String payload;
         try {
-            payload = objectMapper.writeValueAsString(message);
-        } catch (JsonProcessingException e) {
+            payload = jsonMapper.writeValueAsString(message);
+        } catch (JacksonException e) {
             throw new RuntimeException("审计事件序列化失败", e);
         }
 
         // 创建Outbox记录
-        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime now = LocalDateTime.now();
 
         AuditOutbox outbox = new AuditOutbox();
         outbox.setSourceEventKey(eventKey);
@@ -80,6 +87,51 @@ public class AuditOutboxServiceImpl
 
         // 保存数据库
         this.save(outbox);
+    }
+
+    @Transactional
+    @Override
+    public List<AuditOutbox> getReadyOutbox(int limit) {
+        // 1. 查询并锁定待投递记录
+        List<AuditOutbox> list = auditOutboxMapper.selectReadyOutbox(limit);
+        if (list.isEmpty()) {
+            return list;
+        }
+        // 2. 设置租约有效期
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime leaseUntil = now.plusSeconds(auditClientConfig.getDefaultLeaseUntil());
+        // 3. 更新每条记录的租约
+        for (AuditOutbox outbox : list) {
+            // 生成新的租约令牌
+            byte[] leaseToken = new byte[16];
+            RANDOM.nextBytes(leaseToken);
+            outbox.setLeaseToken(leaseToken);
+//            过期时间
+            outbox.setLeaseUntil(leaseUntil);
+            // 投递次数加一
+            outbox.setAttemptCount(outbox.getAttemptCount() + 1);
+            // 更新数据库
+            auditOutboxMapper.updateById(outbox);
+        }
+        // 4. 返回领取到的记录
+        return list;
+    }
+
+    public void retryOutbox(Long outboxId, byte[] leaseToken, int attemptCount) {
+//      最大重试次数
+        if (attemptCount >= auditClientConfig.getMaxResend()) {
+            LambdaUpdateWrapper<AuditOutbox> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(AuditOutbox::getOutboxId, outboxId).isNull(AuditOutbox::getSentAt)
+                    .set(AuditOutbox::getSentAt, LocalDateTime.now())
+                    .set(AuditOutbox::getLeaseToken, null)
+                    .set(AuditOutbox::getLeaseUntil, null);
+            auditOutboxMapper.update(updateWrapper);
+        }
+
+        // 计算下一次重试时间
+        int delaySeconds = Math.min(5 * (1 << Math.min(attemptCount - 1, 6)), 300);
+        LocalDateTime nextAttemptAt = LocalDateTime.now().plusSeconds(delaySeconds);
+        auditOutboxMapper.retryOutbox(outboxId, leaseToken, nextAttemptAt);
     }
 }
 

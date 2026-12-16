@@ -4,16 +4,16 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
-import com.hcc.qingfengpu.auditclient.mapper.AuditOutboxMapper;
 import com.hcc.qingfengpu.auditclient.service.AuditOutboxService;
 import com.hcc.qingfengpu.auditclient.utils.AuditEventBuilder;
 import com.hcc.qingfengpu.auditclient.utils.AuditObjectBuilder;
+import com.hcc.qingfengpu.auditclient.utils.AuditUtil;
 import com.hcc.qingfengpu.common.constant.ModuleConstants;
 import com.hcc.qingfengpu.common.constant.audit.AuditAction;
 import com.hcc.qingfengpu.common.constant.audit.AuditDomain;
 import com.hcc.qingfengpu.common.constant.audit.AuditObjectType;
 import com.hcc.qingfengpu.common.constant.audit.AuditResult;
+import com.hcc.qingfengpu.common.constant.audit.AuditSummaryField;
 import com.hcc.qingfengpu.common.constant.status.AccountStatus;
 import com.hcc.qingfengpu.common.dto.PageDTO;
 import com.hcc.qingfengpu.common.exception.ServiceException;
@@ -37,6 +37,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.node.NullNode;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -76,30 +77,43 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
 
     private final AuditOutboxService auditOutboxService;
 
+    private final AuditUtil auditUtil;
+
 
 //    暂时用BCrypt加密
     @Override
     public AccountVO.LoginVO login(AccountDTO.LoginDTO params) {
+        AuditEventBuilder auditBuilder = auditUtil.initAudit(
+                AuditDomain.DOMAIN_IAM,
+                ModuleConstants.MODULE_M01,
+                AuditAction.ACCOUNT_LOGIN
+        );
+
+
         String username = params.getUsername();
         String password = params.getPassword();
         Account user = this.lambdaQuery().eq(Account::getUsername, username).one();
 
         if (user == null) {
-            throw new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT);
-        }
-        if (!encoder.matches(password, user.getPassword())) {
-            throw new ServiceException(ResultEnum.PASSWORD_ERROR);
-        }
-        if (user.getStatus() == AccountStatus.DISABLED) {
-            throw new ServiceException(ResultEnum.ACCOUNT_DISABLED);
-        } else if (user.getStatus() == AccountStatus.PENDING) {
-            throw new ServiceException(ResultEnum.ACCOUNT_DISABLED,"该账号正在审核中··");
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT));
         }
         Long userId = user.getId();
+
+        if (!encoder.matches(password, user.getPassword())) {
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.PASSWORD_ERROR));
+        }
+        if (user.getStatus() == AccountStatus.DISABLED) {
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.ACCOUNT_DISABLED));
+        } else if (user.getStatus() == AccountStatus.PENDING) {
+            throw auditUtil.auditFailure(auditBuilder,
+                    new ServiceException(ResultEnum.ACCOUNT_DISABLED,"该账号正在审核中··"));
+        }
+
         //查询用户拥有的角色
         List<AccountRole> roleList = accountRoleMapper.selectRoleCodesByUserId(userId,true);
         if (roleList == null || roleList.isEmpty()) {
-            throw new ServiceException(ResultEnum.DEFAULT_ERROR,"当前账号未分配任何有效角色，请联系管理员");
+            throw auditUtil.auditFailure(auditBuilder,
+                    new ServiceException(ResultEnum.DEFAULT_ERROR,"当前账号未分配任何有效角色，请联系管理员"));
         }
         List<String> roleListStr = roleList.stream().map(AccountRole::getRoleCode).toList();
         List<String> moduleList = roleModuleMapper.selectModuleCodesByRoleCodes(roleListStr);
@@ -125,17 +139,29 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         Long expiresInSeconds = jwtUtil.getTokenExpiration() * 60;
         loginVO.setToken(token);
         loginVO.setExpiresIn(expiresInSeconds);
+        // 构造审计事件
+
+        auditBuilder.account(userId);
+        auditBuilder.objects(List.of(AuditObjectBuilder.create(
+                AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT, userId.toString())));
+        auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
+
         return loginVO;
     }
     @Transactional(rollbackFor = Exception.class)
     @Override
     public AccountVO register(AccountDTO.RegisterDTO params) {
+        AuditEventBuilder auditBuilder = auditUtil.initAudit(
+                AuditDomain.DOMAIN_IAM,
+                ModuleConstants.MODULE_M01,
+                AuditAction.ACCOUNT_REGISTER
+        );
         String password = params.getPassword();
         String username = params.getUsername();
         String displayName = params.getDisplayName();
         Long count = this.lambdaQuery().eq(Account::getUsername, username).count();
         if (count > 0) {
-            throw new ServiceException(ResultEnum.USER_EXISTS);
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.USER_EXISTS));
         }
         Account account = new Account();
         account.setUsername(username);
@@ -145,33 +171,32 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         account.setStatus(AccountStatus.PENDING);
         account.setCreatedAt(LocalDateTime.now());
         if (!this.save(account)) {
-            throw new ServiceException(ResultEnum.WRITE_DATABASE_ERROR);
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
         }
         AccountVO registerVO = BeanConvertor.convert(account, AccountVO::new);
 
-        // 构造审计事件
-        AuditEventMessage message = AuditEventBuilder
-                .create(AuditDomain.DOMAIN_IAM, null, ModuleConstants.MODULE_M01, AuditAction.ACCOUNT_REGISTER)
-                .result(AuditResult.SUCCESS)
-                .after(Map.of(
-                        "accountId", account.getId(),
-                        "username", account.getUsername(),
-                        "displayName", account.getDisplayName(),
-                        "status", account.getStatus()
-                ))
-                .objects(List.of(
-                        AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT,
-                                account.getId().toString())
-                ))
-                .build();
+        auditBuilder.objects(List.of(AuditObjectBuilder.create(
+                AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT, account.getId().toString())));
+        auditBuilder.after(Map.of(
+                AuditSummaryField.ACCOUNT_ID, account.getId().toString(),
+                AuditSummaryField.USERNAME, account.getUsername(),
+                AuditSummaryField.DISPLAY_NAME, account.getDisplayName(),
+                AuditSummaryField.STATUS, account.getStatus()));
+
         // 保存审计事件到 Outbox
-        auditOutboxService.saveEvent(message);
+        auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
         return registerVO;
     }
 
     @Override
     public void logout() {
-        clearUtil.clearAccountTokens(UserContext.getAccountId());
+        AuditEventBuilder auditBuilder = auditUtil.initAudit(
+                AuditDomain.DOMAIN_IAM, ModuleConstants.MODULE_M01, AuditAction.ACCOUNT_LOGOUT);
+        Long accountId = UserContext.requireUser().accountId();
+        clearUtil.clearAccountTokens(accountId);
+        auditBuilder.objects(List.of(AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM,
+                AuditObjectType.OBJECT_ACCOUNT, accountId.toString())));
+        auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
     }
 
     @Override
@@ -231,24 +256,39 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         return userDetailsVO;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void setAccountStatus(Long accountId, Integer status) {
+        AuditEventBuilder auditBuilder = auditUtil.initAudit(
+                AuditDomain.DOMAIN_IAM, ModuleConstants.MODULE_M01,
+                Objects.equals(status, AccountStatus.DISABLED) ? AuditAction.ACCOUNT_DISABLE : AuditAction.ACCOUNT_UPDATE);
         //只能修改为停用或者启用
         if (status == null || status < AccountStatus.DISABLED || status > AccountStatus.PENDING) {
-            throw new ServiceException(ResultEnum.VALIDATE_FAILED);
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED));
         }
-        Account account = this.lambdaQuery().eq(Account::getId, accountId).one();
+        Account account = this.getById(accountId);
         if (account == null) {
-            throw new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT);
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT));
         }
+//        构建变化
+        Integer previousStatus = account.getStatus();
+
         account.setStatus(status);
         if (!this.updateById(account)) {
-            throw new ServiceException(ResultEnum.WRITE_DATABASE_ERROR);
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
         }
         //如果状态修改后不为正常后，清空可用token
         if(status != AccountStatus.NORMAL) {
             clearUtil.clearAccountTokens(accountId);
         }
+
+        auditBuilder.objects(List.of(AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM,
+                AuditObjectType.OBJECT_ACCOUNT, accountId.toString())));
+        auditBuilder.before(Objects.equals(previousStatus, status) ? Map.of() : Map.of(
+                AuditSummaryField.STATUS, previousStatus == null ? NullNode.getInstance() : previousStatus));
+        auditBuilder.after(Objects.equals(previousStatus, status) ? Map.of() : Map.of(
+                AuditSummaryField.STATUS, status));
+        auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
     }
 }
 

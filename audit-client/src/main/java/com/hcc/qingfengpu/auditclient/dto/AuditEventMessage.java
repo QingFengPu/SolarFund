@@ -36,8 +36,8 @@ public class AuditEventMessage {
     // 操作结果
     private String result;
 
-    // 失败或拒绝原因编码
-    private String reasonCode;
+    // 失败或拒绝原因
+    private String reason;
 
     // 操作前数据摘要
     private Map<String, Object> beforeSummary;

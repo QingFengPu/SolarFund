@@ -1,8 +1,8 @@
 
 package com.hcc.qingfengpu.gateway.filter;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.hcc.qingfengpu.common.dto.ModuleScope;
 import com.hcc.qingfengpu.common.dto.UserInfo;
 import com.hcc.qingfengpu.common.result.Result;
@@ -31,11 +31,11 @@ import java.util.List;
 @Slf4j
 public class AuthenticationFilter extends AuthenticationWebFilter {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public AuthenticationFilter(JWTUtil jwtUtil, ObjectMapper objectMapper) {
+    public AuthenticationFilter(JWTUtil jwtUtil, JsonMapper jsonMapper) {
         super(createAuthenticationManager(jwtUtil));
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
 
         // 提取Token
         setServerAuthenticationConverter(createTokenConverter());
@@ -50,14 +50,14 @@ public class AuthenticationFilter extends AuthenticationWebFilter {
             Result<Void> result = Result.fail("Token无效或已过期");
 
             try {
-                byte[] bytes = objectMapper.writeValueAsBytes(result);
+                byte[] bytes = jsonMapper.writeValueAsBytes(result);
 
                 DataBuffer buffer = exchange.getResponse()
                         .bufferFactory()
                         .wrap(bytes);
 
                 return exchange.getResponse().writeWith(Mono.just(buffer));
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 return Mono.error(e);
             }
         });

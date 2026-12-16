@@ -1,5 +1,6 @@
 package com.hcc.qingfengpu.auditclient.utils;
 
+import com.hcc.qingfengpu.common.constant.audit.AuditActorKind;
 import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
 import com.hcc.qingfengpu.auditclient.dto.AuditObjectMessage;
 import org.slf4j.MDC;
@@ -24,7 +25,7 @@ public class AuditEventBuilder {
         message.setSourceDomain(sourceDomain);
         message.setSourceEventKey(generateEventKey());
         message.setTraceId(MDC.get("traceId"));
-        message.setActorKind(accountId == null ? "SYSTEM" : "ACCOUNT");
+        message.setActorKind(accountId == null ? AuditActorKind.SYSTEM : AuditActorKind.ACCOUNT);
         message.setAccountId(accountId);
         message.setModuleCode(moduleCode);
         message.setAction(action);
@@ -42,8 +43,14 @@ public class AuditEventBuilder {
         return this;
     }
 
+    public AuditEventBuilder account(Long accountId) {
+        message.setAccountId(accountId);
+        message.setActorKind(accountId == null ? AuditActorKind.SYSTEM : AuditActorKind.ACCOUNT);
+        return this;
+    }
+
     public AuditEventBuilder reason(String reasonCode) {
-        message.setReasonCode(reasonCode);
+        message.setReason(reasonCode);
         return this;
     }
 
@@ -58,6 +65,13 @@ public class AuditEventBuilder {
     }
 
     public AuditEventBuilder objects(List<AuditObjectMessage> objects) {
+        message.setObjects(objects);
+        return this;
+    }
+
+    public AuditEventBuilder object(AuditObjectMessage object) {
+        List<AuditObjectMessage> objects = new ArrayList<>(message.getObjects());
+        objects.add(object);
         message.setObjects(objects);
         return this;
     }
