@@ -8,6 +8,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.hcc.qingfengpu.usersservice.domain.vo.AccountVO;
 import jakarta.validation.Valid;
 
+import java.util.List;
+
 /**
 * @author hcc64
 * @description 针对表【iam_account(账号表)】的数据库操作Service

@@ -2,21 +2,26 @@ package com.hcc.qingfengpu.auditclient.handle;
 
 
 import com.hcc.qingfengpu.auditclient.config.AuditClientConfig;
+import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
 import com.hcc.qingfengpu.auditclient.entity.AuditOutbox;
 import com.hcc.qingfengpu.auditclient.service.AuditOutboxService;
+import com.hcc.qingfengpu.common.exception.AuditAckException;
 import com.hcc.qingfengpu.common.exception.ServiceException;
 import com.hcc.qingfengpu.common.result.ResultEnum;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class OutboxPublisher {
@@ -24,15 +29,16 @@ public class OutboxPublisher {
     private final RabbitTemplate rabbitTemplate;
     private final ExecutorService auditExecutor;
     private final OutboxConfirmHandler outboxConfirmHandler;
-    private final AuditClientConfig auditClientConfig;
 
-    private final int FIVE_MINUTES = 5;
+    private final JsonMapper jsonMapper;
 
-    @Scheduled(fixedDelay = FIVE_MINUTES,timeUnit = TimeUnit.SECONDS)
+    private static  final int FIVE_SECONDS = 30;
+
+    @Scheduled(fixedDelay = FIVE_SECONDS,timeUnit = TimeUnit.SECONDS)
     public void dispatch() {
         System.out.println("执行了审计发送");
         // 1. 领取待投递记录
-        List<AuditOutbox> list = auditOutboxService.getReadyOutbox(auditClientConfig.getDefaultAuditLimit());
+        List<AuditOutbox> list = auditOutboxService.getReadyOutbox(AuditClientConfig.DEFAULT_AUDIT_LIMIT);
         // 2. 多线程发送
         for (AuditOutbox outbox : list) {
             auditExecutor.submit(() -> {
@@ -41,10 +47,19 @@ public class OutboxPublisher {
                     String correlationId = outbox.getOutboxId() + ":" + HexFormat.of().formatHex(outbox.getLeaseToken());
                     CorrelationData correlationData = new CorrelationData(correlationId);
 
-                    rabbitTemplate.convertAndSend(
-                            auditClientConfig.getExchangeName(),
-                            auditClientConfig.getQueueName(),
+                    AuditEventMessage message = jsonMapper.readValue(
                             outbox.getPayload(),
+                            AuditEventMessage.class
+                    );
+                    message.setOutboxId(outbox.getOutboxId());
+                    message.setLeaseToken(HexFormat.of().formatHex(outbox.getLeaseToken()));
+
+                    String displayName = message.getDisplayName();
+
+                    rabbitTemplate.convertAndSend(
+                            AuditClientConfig.EXCHANGE_NAME,
+                            AuditClientConfig.AUDIT_TOPIC,
+                            message,
                             correlationData
                     );
                     correlationData.getFuture().whenComplete(
@@ -57,7 +72,7 @@ public class OutboxPublisher {
                                     )
                     );
                 } catch (Exception e) {
-                    throw new ServiceException(ResultEnum.AUDIT_SEND_ERROR);
+                    throw new AuditAckException(ResultEnum.AUDIT_SEND_ERROR);
                 }
             });
         }

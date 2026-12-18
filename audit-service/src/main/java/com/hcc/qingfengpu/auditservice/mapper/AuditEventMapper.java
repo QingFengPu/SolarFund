@@ -1,8 +1,13 @@
 package com.hcc.qingfengpu.auditservice.mapper;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hcc.qingfengpu.auditservice.domain.entity.AuditEvent;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.time.LocalDateTime;
 
 /**
 * @author hcc64
@@ -12,7 +17,15 @@ import org.apache.ibatis.annotations.Mapper;
 */
 @Mapper
 public interface AuditEventMapper extends BaseMapper<AuditEvent> {
-
+    IPage<AuditEvent> selectByObject(
+            Page<AuditEvent> page,
+            @Param("objectType") String objectType,
+            @Param("objectId") String objectId,
+            @Param("result") String result,
+            @Param("action") String action,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
 }
 
 

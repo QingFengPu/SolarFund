@@ -128,7 +128,6 @@ public class AuthenticationFilter extends AuthenticationWebFilter {
             UserInfo principal = new UserInfo(
                     accountId,
                     displayName,
-                    tokenId,
                     roleCodes,
                     moduleScopes
             );
@@ -143,11 +142,13 @@ public class AuthenticationFilter extends AuthenticationWebFilter {
                     authorities.add(new SimpleGrantedAuthority("MODULE_" + scope.moduleCode()))
             );
 
-            return new UsernamePasswordAuthenticationToken(
+            UsernamePasswordAuthenticationToken result = new UsernamePasswordAuthenticationToken(
                     principal,
                     null,
                     authorities
             );
+            result.setDetails(tokenId);
+            return result;
 
         }).onErrorResume(exception -> {
             log.debug("JWT认证失败: {}", exception.getMessage());

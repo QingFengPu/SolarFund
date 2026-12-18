@@ -80,7 +80,7 @@ public class AccountRoleServiceImpl extends ServiceImpl<AccountRoleMapper, Accou
     @Override
     public PermissionVO.RoleAssignmentsVO setRoleAssignments(Long accountId, PermissionDTO.RoleAssignmentsDTO param,Boolean forceLogout) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM,
+                AuditDomain.USER_SERVICE,
                 ModuleConstants.MODULE_M01,
                 AuditAction.ROLE_ASSIGN
         );
@@ -107,11 +107,11 @@ public class AccountRoleServiceImpl extends ServiceImpl<AccountRoleMapper, Accou
             clearUtil.clearAccountTokens(accountId);
         }
         auditBuilder.objects(List.of(
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT,
                         accountId.toString()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ROLE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ROLE,
                         param.getRoleCode()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE,
                         AuditObjectType.OBJECT_ACCOUNT_ROLE, accountRole.getId().toString())));
         auditBuilder.after(Map.of(
                 AuditSummaryField.ROLE_CODE, accountRole.getRoleCode(),
@@ -125,7 +125,7 @@ public class AccountRoleServiceImpl extends ServiceImpl<AccountRoleMapper, Accou
     @Override
     public void revokeRoleAssignments(Long accountId, Long assignmentId, PermissionDTO.RevokeDTO revokeDTO) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM, ModuleConstants.MODULE_M01, AuditAction.ROLE_REVOKE);
+                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01, AuditAction.ROLE_REVOKE);
         boolean forceLogout = revokeDTO == null || revokeDTO.getForceLogout() == null || revokeDTO.getForceLogout();
         LocalDateTime revokeAt = revokeDTO != null ? revokeDTO.getRevokeAt() : null;
         // 默认立即生效
@@ -171,11 +171,11 @@ public class AccountRoleServiceImpl extends ServiceImpl<AccountRoleMapper, Accou
             accountService.setAccountStatus(accountId, AccountStatus.PENDING);
         }
         auditBuilder.objects(List.of(
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT,
                         accountId.toString()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ROLE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ROLE,
                         accountRole.getRoleCode()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT_ROLE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT_ROLE,
                         assignmentId.toString())));
         auditBuilder.before(Map.of(AuditSummaryField.VALID_TO,
                 previousValidTo == null ? NullNode.getInstance() : previousValidTo));

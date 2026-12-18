@@ -1,6 +1,7 @@
 package com.hcc.qingfengpu.auditclient.service;
 
 import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
+import com.hcc.qingfengpu.auditclient.dto.AuditPersistedAck;
 import com.hcc.qingfengpu.auditclient.entity.AuditOutbox;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.transaction.annotation.Propagation;
@@ -30,4 +31,6 @@ public interface AuditOutboxService extends IService<AuditOutbox> {
     List<AuditOutbox> getReadyOutbox(int limit);
 
     void retryOutbox(Long outboxId, byte[] leaseToken, int attemptCount);
+
+    void handlePersistedAck(AuditPersistedAck ack);
 }

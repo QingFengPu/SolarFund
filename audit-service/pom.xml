@@ -8,7 +8,7 @@
         <version>1.0.1-SNAPSHOT</version>
     </parent>
 
-    <groupId>com.hcc.QingFengPu</groupId>
+    <groupId>com.hcc.qingfengpu</groupId>
     <artifactId>audit-service</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>audit-service</name>
@@ -18,15 +18,54 @@
     </properties>
 
     <dependencies>
+        <!--        启动-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
+            <artifactId>spring-boot-web-server</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
 
         <!--common-->
         <dependency>
             <groupId>com.hcc.qingfengpu</groupId>
             <artifactId>common</artifactId>
+        </dependency>
+
+        <!--audit-client-->
+        <dependency>
+            <groupId>com.hcc.qingfengpu</groupId>
+            <artifactId>audit-client</artifactId>
+        </dependency>
+
+
+        <!--nacos discovery-->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+        <!--负载均衡-->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+        <!--nacos配置管理-->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>jakarta.validation</groupId>
+            <artifactId>jakarta.validation-api</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
 
     </dependencies>

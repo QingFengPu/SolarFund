@@ -11,7 +11,6 @@ import java.util.List;
 public record UserInfo(
         Long accountId,
         String displayName,
-        String tokenId,
         List<String> roleCodes,
         List<ModuleScope> moduleScopes
 ) implements Serializable {

@@ -8,15 +8,12 @@ import java.time.LocalDateTime;
 @Data
 public class AuditPersistedAck {
 
-    private Integer schemaVersion = 1;
-
-    private String sourceDomain;
-
-    private String sourceEventKey;
-
+    // 对应的 Outbox 主键
     private Long outboxId;
 
-    private String leaseToken;
+    // 原始事件唯一标识
+    private String sourceEventKey;
 
-    private LocalDateTime persistedAt;
+    // 当前投递租约令牌
+    private String leaseToken;
 }

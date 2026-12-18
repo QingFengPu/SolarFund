@@ -87,7 +87,7 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
     @Override
     public PermissionVO.ScopesVO setScopesById(Long accountId, Long assignmentId, PermissionDTO.SetPermissionDTO param, Boolean forceLogout) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM,
+                AuditDomain.USER_SERVICE,
                 ModuleConstants.MODULE_M01,
                 AuditAction.SCOPE_CREATE);
         //查询AccountRoleMapper得到关联
@@ -127,13 +127,13 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
             clearUtil.clearAccountTokens(accountId);
         }
         auditBuilder.objects(List.of(
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT,
                         accountId.toString()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ROLE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ROLE,
                         accountRole.getRoleCode()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT_ROLE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT_ROLE,
                         assignmentId.toString()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_SCOPE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_SCOPE,
                         scope.getId().toString())));
         auditBuilder.after(Map.of(
                 AuditSummaryField.MODULE_CODE, scope.getModuleCode(),
@@ -149,7 +149,7 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
     @Override
     public void revokeScopes(Long accountId, Long assignmentId, Long scopeId, PermissionDTO.RevokeDTO revokeDTO) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM, ModuleConstants.MODULE_M01, AuditAction.SCOPE_REVOKE);
+                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01, AuditAction.SCOPE_REVOKE);
         boolean forceLogout = revokeDTO == null || revokeDTO.getForceLogout() == null || revokeDTO.getForceLogout();
         LocalDateTime revokeAt = revokeDTO != null ? revokeDTO.getRevokeAt() : null;
         // 查询Scope
@@ -185,13 +185,13 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
             clearUtil.clearAccountTokens(accountId);
         }
         auditBuilder.objects(List.of(
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT,
                         accountId.toString()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ROLE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ROLE,
                         accountRole.getRoleCode()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT_ROLE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT_ROLE,
                         assignmentId.toString()),
-                AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_SCOPE,
+                AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_SCOPE,
                         scopeId.toString())));
         auditBuilder.before(Objects.equals(previousValidTo, scope.getValidTo()) ? Map.of() : Map.of(
                 AuditSummaryField.VALID_TO, previousValidTo == null ? NullNode.getInstance() : previousValidTo));

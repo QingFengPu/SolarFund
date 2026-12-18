@@ -29,10 +29,12 @@
         AND sent_at IS NULL
     </update>
 
-    <select id="selectReadyOutbox" resultType="com.hcc.qingfengpu.auditclient.entity.AuditOutbox">
+    <select id="selectReadyOutbox"
+            resultType="com.hcc.qingfengpu.auditclient.entity.AuditOutbox">
         SELECT *
         FROM audit_outbox
         WHERE sent_at IS NULL
+        AND attempt_count &lt; 10
         AND next_attempt_at &lt;= NOW()
         AND (
         lease_until IS NULL

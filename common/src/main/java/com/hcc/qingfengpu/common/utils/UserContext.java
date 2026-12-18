@@ -38,14 +38,6 @@ public class UserContext {
         return user == null ? null : user.accountId();
     }
 
-    public static String getTokenId() {
-        UserInfo user = USER_HOLDER.get();
-        return user == null ? null : user.tokenId();
-    }
-
-    /**
-     * 获取当前用户的显示名称
-     */
     public static String getDisplayName() {
         UserInfo user = USER_HOLDER.get();
         return user == null ? null : user.displayName();

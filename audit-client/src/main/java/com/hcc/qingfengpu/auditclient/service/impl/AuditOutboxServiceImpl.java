@@ -4,6 +4,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hcc.qingfengpu.auditclient.config.AuditClientConfig;
+import com.hcc.qingfengpu.auditclient.dto.AuditPersistedAck;
+import com.hcc.qingfengpu.common.exception.AuditAckException;
+import com.hcc.qingfengpu.common.exception.ServiceException;
+import com.hcc.qingfengpu.common.result.ResultEnum;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 import com.hcc.qingfengpu.auditclient.dto.AuditEventMessage;
@@ -32,8 +36,6 @@ public class AuditOutboxServiceImpl
         implements AuditOutboxService {
 
     private final JsonMapper jsonMapper;
-
-    private final AuditClientConfig  auditClientConfig;
 
     private final AuditOutboxMapper auditOutboxMapper;
 
@@ -99,7 +101,7 @@ public class AuditOutboxServiceImpl
         }
         // 2. 设置租约有效期
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime leaseUntil = now.plusSeconds(auditClientConfig.getDefaultLeaseUntil());
+        LocalDateTime leaseUntil = now.plusSeconds(AuditClientConfig.DEFAULT_LEASE_UNTIL);
         // 3. 更新每条记录的租约
         for (AuditOutbox outbox : list) {
             // 生成新的租约令牌
@@ -119,7 +121,7 @@ public class AuditOutboxServiceImpl
 
     public void retryOutbox(Long outboxId, byte[] leaseToken, int attemptCount) {
 //      最大重试次数
-        if (attemptCount >= auditClientConfig.getMaxResend()) {
+        if (attemptCount >= AuditClientConfig.MAX_RESEND) {
             LambdaUpdateWrapper<AuditOutbox> updateWrapper = new LambdaUpdateWrapper<>();
             updateWrapper.eq(AuditOutbox::getOutboxId, outboxId).isNull(AuditOutbox::getSentAt)
                     .set(AuditOutbox::getSentAt, LocalDateTime.now())
@@ -132,6 +134,36 @@ public class AuditOutboxServiceImpl
         int delaySeconds = Math.min(5 * (1 << Math.min(attemptCount - 1, 6)), 300);
         LocalDateTime nextAttemptAt = LocalDateTime.now().plusSeconds(delaySeconds);
         auditOutboxMapper.retryOutbox(outboxId, leaseToken, nextAttemptAt);
+    }
+
+    @Override
+    @Transactional
+    public void handlePersistedAck(AuditPersistedAck ack) {
+        // 1. 根据 Outbox ID 查询记录
+        AuditOutbox outbox = this.getById(ack.getOutboxId());
+        if (outbox == null) {
+            throw new AuditAckException(ResultEnum.AUDIT_SEND_ERROR);
+        }
+        // 2. 校验 sourceEventKey
+        String sourceEventKey = HexFormat.of().formatHex(outbox.getSourceEventKey());
+
+        if (!sourceEventKey.equals(ack.getSourceEventKey())) {
+            throw new AuditAckException(ResultEnum.AUDIT_SEND_ERROR);
+        }
+
+        // 3. 重复 ACK 直接返回，保留首次确认时间
+        if (outbox.getSentAt() != null) {
+            return;
+        }
+        // 4. 入库确认只关联事件身份，允许旧租约的 ACK 完成本次事件
+        LambdaUpdateWrapper<AuditOutbox> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(AuditOutbox::getOutboxId, ack.getOutboxId())
+                .eq(AuditOutbox::getSourceEventKey, outbox.getSourceEventKey())
+                .isNull(AuditOutbox::getSentAt)
+                .set(AuditOutbox::getSentAt, LocalDateTime.now())
+                .set(AuditOutbox::getLeaseToken, null)
+                .set(AuditOutbox::getLeaseUntil, null);
+        auditOutboxMapper.update(updateWrapper);
     }
 }
 

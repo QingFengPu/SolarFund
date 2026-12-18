@@ -13,6 +13,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 import static com.hcc.qingfengpu.common.constant.HeaderConstants.*;
 
@@ -39,12 +41,11 @@ public class UserInfoInterceptor implements HandlerInterceptor {
 
         try {
             Long accountId = Long.parseLong(accountIdStr);
-            String displayName = request.getHeader(DISPLAY_NAME);
-            String tokenId = request.getHeader(TOKEN_ID);
+            String displayName = decodeDisplayName(request.getHeader(DISPLAY_NAME));
             List<String> roleCodes = parseRoleCodes(request.getHeader(ROLE_CODES));
             List<ModuleScope> moduleScopes = parseModuleScopes(request.getHeader(MODULE_SCOPES));
 
-            UserInfo user = new UserInfo(accountId, displayName,tokenId, roleCodes, moduleScopes);
+            UserInfo user = new UserInfo(accountId, displayName, roleCodes, moduleScopes);
 
             UserContext.setUser(user);
 
@@ -53,6 +54,23 @@ public class UserInfoInterceptor implements HandlerInterceptor {
         } catch (Exception e) {
             log.error("解析用户上下文失败: accountId={}", accountIdStr, e);
             throw new ForbiddenException(e.getMessage());
+        }
+    }
+
+    private String decodeDisplayName(String encodedDisplayName) {
+        if (encodedDisplayName == null || encodedDisplayName.isBlank()) {
+            return encodedDisplayName;
+        }
+        if (!encodedDisplayName.startsWith("b64:")) {
+            return encodedDisplayName;
+        }
+        try {
+            return new String(
+                    Base64.getDecoder().decode(encodedDisplayName.substring(4)),
+                    StandardCharsets.UTF_8
+            );
+        } catch (IllegalArgumentException ex) {
+            return encodedDisplayName;
         }
     }
 

@@ -16,6 +16,8 @@ import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Set;
 import java.util.stream.Collectors;
 import static com.hcc.qingfengpu.common.constant.HeaderConstants.*;
@@ -40,7 +42,6 @@ public class UserContextFilter implements GlobalFilter, Ordered {
     private static final Set<String> INTERNAL_HEADERS = Set.of(
             ACCOUNT_ID,
             DISPLAY_NAME,
-            TOKEN_ID,
             ROLE_CODES,
             MODULE_SCOPES
     );
@@ -61,8 +62,8 @@ public class UserContextFilter implements GlobalFilter, Ordered {
                     if (!(principal instanceof UserInfo user)) {
                         return chain.filter(exchange);
                     }
-                    Object temp = redisTemplate.opsForValue().get(DISABLE_TOKEN_ID + user.tokenId());
-//                    log.error(DISABLE_TOKEN_ID + "{}", user.tokenId());
+                    String tokenId = authentication.getDetails() instanceof String value ? value : null;
+                    Object temp = tokenId == null ? null : redisTemplate.opsForValue().get(DISABLE_TOKEN_ID + tokenId);
                     if (temp != null) {
                         return Mono.error(
                                 new UnauthorizedException("Token无效或已过期")
@@ -93,8 +94,7 @@ public class UserContextFilter implements GlobalFilter, Ordered {
                     // 注入真实的用户上下文到请求头
                     ServerHttpRequest mutatedRequest = requestBuilder
                             .header(ACCOUNT_ID, String.valueOf(user.accountId()))
-                            .header(DISPLAY_NAME, user.displayName())
-                            .header(TOKEN_ID, String.valueOf(user.tokenId()))
+                            .header(DISPLAY_NAME, encodeDisplayName(user.displayName()))
                             .header(ROLE_CODES, roleCodesStr)
                             .header(MODULE_SCOPES, moduleScopesStr)
                             .build();
@@ -110,5 +110,12 @@ public class UserContextFilter implements GlobalFilter, Ordered {
     public int getOrder() {
         // 在路由转发之前执行，但在认证之后
         return Ordered.LOWEST_PRECEDENCE - 1;
+    }
+
+    private String encodeDisplayName(String displayName) {
+        if (displayName == null || displayName.isEmpty()) {
+            return "";
+        }
+        return "b64:" + Base64.getEncoder().encodeToString(displayName.getBytes(StandardCharsets.UTF_8));
     }
 }

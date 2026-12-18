@@ -84,7 +84,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     @Override
     public AccountVO.LoginVO login(AccountDTO.LoginDTO params) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM,
+                AuditDomain.USER_SERVICE,
                 ModuleConstants.MODULE_M01,
                 AuditAction.ACCOUNT_LOGIN
         );
@@ -131,7 +131,8 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         }
 //        log.error(String.valueOf(moduleScopesList));
         String tokenId =  UUID.randomUUID().toString();
-        String token = jwtUtil.createToken(userId,user.getDisplayName(),tokenId,roleListStr,moduleScopesList);
+        String token = jwtUtil.createToken(userId, user.getDisplayName(), tokenId, roleListStr, moduleScopesList);
+
         redisTemplate.opsForSet().add(ACCOUNT_TOKEN+userId, tokenId);
         redisTemplate.expire(ACCOUNT_TOKEN+userId, ACCOUNT_TOKEN_TTL, TimeUnit.MINUTES);
 
@@ -141,9 +142,11 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         loginVO.setExpiresIn(expiresInSeconds);
         // 构造审计事件
 
-        auditBuilder.account(userId);
-        auditBuilder.objects(List.of(AuditObjectBuilder.create(
-                AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT, userId.toString())));
+        auditBuilder
+                .account(userId)
+                .displayName(user.getDisplayName())
+                .objects(List.of(AuditObjectBuilder.create(
+                AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT, userId.toString())));
         auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
 
         return loginVO;
@@ -152,7 +155,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     @Override
     public AccountVO register(AccountDTO.RegisterDTO params) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM,
+                AuditDomain.USER_SERVICE,
                 ModuleConstants.MODULE_M01,
                 AuditAction.ACCOUNT_REGISTER
         );
@@ -176,12 +179,13 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         AccountVO registerVO = BeanConvertor.convert(account, AccountVO::new);
 
         auditBuilder.objects(List.of(AuditObjectBuilder.create(
-                AuditDomain.DOMAIN_IAM, AuditObjectType.OBJECT_ACCOUNT, account.getId().toString())));
-        auditBuilder.after(Map.of(
+                AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT, account.getId().toString())))
+                .after(Map.of(
                 AuditSummaryField.ACCOUNT_ID, account.getId().toString(),
                 AuditSummaryField.USERNAME, account.getUsername(),
                 AuditSummaryField.DISPLAY_NAME, account.getDisplayName(),
-                AuditSummaryField.STATUS, account.getStatus()));
+                AuditSummaryField.STATUS, account.getStatus()))
+                .displayName(account.getDisplayName());
 
         // 保存审计事件到 Outbox
         auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
@@ -191,10 +195,10 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     @Override
     public void logout() {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM, ModuleConstants.MODULE_M01, AuditAction.ACCOUNT_LOGOUT);
+                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01, AuditAction.ACCOUNT_LOGOUT);
         Long accountId = UserContext.requireUser().accountId();
         clearUtil.clearAccountTokens(accountId);
-        auditBuilder.objects(List.of(AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM,
+        auditBuilder.objects(List.of(AuditObjectBuilder.create(AuditDomain.USER_SERVICE,
                 AuditObjectType.OBJECT_ACCOUNT, accountId.toString())));
         auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
     }
@@ -260,7 +264,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     @Override
     public void setAccountStatus(Long accountId, Integer status) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.DOMAIN_IAM, ModuleConstants.MODULE_M01,
+                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01,
                 Objects.equals(status, AccountStatus.DISABLED) ? AuditAction.ACCOUNT_DISABLE : AuditAction.ACCOUNT_UPDATE);
         //只能修改为停用或者启用
         if (status == null || status < AccountStatus.DISABLED || status > AccountStatus.PENDING) {
@@ -282,7 +286,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
             clearUtil.clearAccountTokens(accountId);
         }
 
-        auditBuilder.objects(List.of(AuditObjectBuilder.create(AuditDomain.DOMAIN_IAM,
+        auditBuilder.objects(List.of(AuditObjectBuilder.create(AuditDomain.USER_SERVICE,
                 AuditObjectType.OBJECT_ACCOUNT, accountId.toString())));
         auditBuilder.before(Objects.equals(previousStatus, status) ? Map.of() : Map.of(
                 AuditSummaryField.STATUS, previousStatus == null ? NullNode.getInstance() : previousStatus));

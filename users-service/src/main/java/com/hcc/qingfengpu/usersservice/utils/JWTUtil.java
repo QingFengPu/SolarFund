@@ -122,9 +122,7 @@ public class JWTUtil {
                 ? ((Number) accountId).longValue()
                 : null;
     }
-    /**
-     * 获取显示名称
-     */
+    /** 获取显示名称 */
     public String getDisplayName(Claims claims) {
         return claims == null ? null : claims.get("displayName", String.class);
     }

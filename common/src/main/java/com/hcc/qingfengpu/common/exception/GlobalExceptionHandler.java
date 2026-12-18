@@ -83,6 +83,12 @@ public class GlobalExceptionHandler {
         return Result.fail(ResultEnum.FORBIDDEN);
     }
 
+    @ExceptionHandler(AuditAckException.class)
+    public Result<Void> handleAuditAckException(AuditAckException e, HttpServletResponse response) {
+        log.error("ACK处理失败：{}", e.getMessage());
+        return Result.fail(ResultEnum.AUDIT_SEND_ERROR);
+    }
+
 
     // 异常
     @ExceptionHandler(Exception.class)

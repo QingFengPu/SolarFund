@@ -1,6 +1,10 @@
 package com.hcc.qingfengpu.auditservice.domain.entity;
 
 import java.io.Serializable;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 /**
@@ -8,11 +12,13 @@ import lombok.Data;
 * @TableName audit_object
 */
 @Data
+@TableName("audit_object")
 public class AuditObject implements Serializable {
 
     /**
     * 审计对象引用编号
     */
+    @TableId(value = "object_ref_id", type = IdType.AUTO)
     private Long objectRefId;
     /**
     * 关联的审计事件编号

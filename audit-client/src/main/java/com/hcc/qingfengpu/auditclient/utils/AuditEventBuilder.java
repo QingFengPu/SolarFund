@@ -20,13 +20,15 @@ public class AuditEventBuilder {
     private final AuditEventMessage message = new AuditEventMessage();
 
     private AuditEventBuilder(String sourceDomain, Long accountId,
-                              String moduleCode, String action) {
+                              String moduleCode, String action
+    ,String displayName) {
 
         message.setSourceDomain(sourceDomain);
         message.setSourceEventKey(generateEventKey());
         message.setTraceId(MDC.get("traceId"));
         message.setActorKind(accountId == null ? AuditActorKind.SYSTEM : AuditActorKind.ACCOUNT);
         message.setAccountId(accountId);
+        message.setDisplayName(displayName);
         message.setModuleCode(moduleCode);
         message.setAction(action);
         message.setOccurredAt(LocalDateTime.now(ZoneOffset.UTC));
@@ -34,8 +36,8 @@ public class AuditEventBuilder {
 
     public static AuditEventBuilder create(
             String sourceDomain, Long accountId,
-            String moduleCode, String action) {
-        return new AuditEventBuilder(sourceDomain, accountId, moduleCode, action);
+            String moduleCode, String action, String displayName) {
+        return new AuditEventBuilder(sourceDomain, accountId, moduleCode, action,displayName);
     }
 
     public AuditEventBuilder result(String result) {
@@ -46,6 +48,11 @@ public class AuditEventBuilder {
     public AuditEventBuilder account(Long accountId) {
         message.setAccountId(accountId);
         message.setActorKind(accountId == null ? AuditActorKind.SYSTEM : AuditActorKind.ACCOUNT);
+        return this;
+    }
+
+    public AuditEventBuilder displayName(String displayName) {
+        message.setDisplayName(displayName);
         return this;
     }
 

@@ -18,14 +18,14 @@ public class AuditUtil {
 
     public AuditEventBuilder initAudit(String sourceDomain, String module, String action) {
         return AuditEventBuilder
-                .create(sourceDomain, UserContext.getAccountId(), module, action)
+                .create(sourceDomain, UserContext.getAccountId(), module, action,UserContext.getDisplayName())
                 .before(Map.of())
                 .after(Map.of());
     }
 
     public ServiceException auditFailure(AuditEventBuilder auditBuilder, ServiceException exception) {
         AuditEventMessage message = auditBuilder
-                .result(AuditResult.FAULT)
+                .result(AuditResult.FAILED)
                 .reason(exception.getMessage())
                 .build();
         try {

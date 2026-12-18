@@ -9,19 +9,44 @@
             <result property="traceId" column="trace_id" />
             <result property="actorKind" column="actor_kind" />
             <result property="accountId" column="account_id" />
+            <result property="displayName" column="display_name" />
             <result property="sourceDomain" column="source_domain" />
             <result property="moduleCode" column="module_code" />
             <result property="action" column="action" />
             <result property="occurredAt" column="occurred_at" />
             <result property="result" column="result" />
-            <result property="reasonCode" column="reason_code" />
+            <result property="reason" column="reason" />
             <result property="beforeSummary" column="before_summary" />
             <result property="afterSummary" column="after_summary" />
     </resultMap>
 
     <sql id="Base_Column_List">
-        event_id,trace_id,actor_kind,account_id,source_domain,
-        module_code,action,occurred_at,result,reason_code,
+        event_id,trace_id,actor_kind,account_id,display_name,source_domain,
+        module_code,action,occurred_at,result,reason,
         before_summary,after_summary,source_event_key
     </sql>
+    <select id="selectByObject" resultType="com.hcc.qingfengpu.auditservice.domain.entity.AuditEvent">
+        SELECT ae.*
+        FROM audit_event ae
+        WHERE EXISTS (
+        SELECT 1
+        FROM audit_object ao
+        WHERE ao.event_id = ae.event_id
+        AND ao.object_type = #{objectType}
+        AND ao.object_id = #{objectId}
+        )
+        <if test="result != null and result != ''">
+            AND ae.result = #{result}
+        </if>
+        <if test="action != null and action != ''">
+            AND ae.action = #{action}
+        </if>
+        <if test="start != null">
+            AND ae.occurred_at <![CDATA[ >= ]]> #{start}
+        </if>
+        <if test="end != null">
+            AND ae.occurred_at <![CDATA[ <= ]]> #{end}
+        </if>
+        ORDER BY ae.occurred_at DESC, ae.event_id DESC
+    </select>
 </mapper>
