@@ -45,6 +45,7 @@
         <module>users-service</module>
         <module>audit-client</module>
         <module>audit-service</module>
+        <module>asset-service</module>
     </modules>
 
     <dependencyManagement>

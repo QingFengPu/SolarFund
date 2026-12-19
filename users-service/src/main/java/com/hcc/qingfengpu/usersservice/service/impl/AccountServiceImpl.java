@@ -14,7 +14,7 @@ import com.hcc.qingfengpu.common.constant.audit.AuditDomain;
 import com.hcc.qingfengpu.common.constant.audit.AuditObjectType;
 import com.hcc.qingfengpu.common.constant.audit.AuditResult;
 import com.hcc.qingfengpu.common.constant.audit.AuditSummaryField;
-import com.hcc.qingfengpu.common.constant.status.AccountStatus;
+import com.hcc.qingfengpu.common.constant.StatusConstants;
 import com.hcc.qingfengpu.common.dto.PageDTO;
 import com.hcc.qingfengpu.common.exception.ServiceException;
 import com.hcc.qingfengpu.common.result.PageResult;
@@ -85,7 +85,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     public AccountVO.LoginVO login(AccountDTO.LoginDTO params) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
                 AuditDomain.USER_SERVICE,
-                ModuleConstants.MODULE_M01,
+                ModuleConstants.M01,
                 AuditAction.ACCOUNT_LOGIN
         );
 
@@ -102,9 +102,9 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         if (!encoder.matches(password, user.getPassword())) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.PASSWORD_ERROR));
         }
-        if (user.getStatus() == AccountStatus.DISABLED) {
+        if (StatusConstants.DISABLED.equals(user.getStatus())) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.ACCOUNT_DISABLED));
-        } else if (user.getStatus() == AccountStatus.PENDING) {
+        } else if (StatusConstants.PENDING.equals(user.getStatus())) {
             throw auditUtil.auditFailure(auditBuilder,
                     new ServiceException(ResultEnum.ACCOUNT_DISABLED,"该账号正在审核中··"));
         }
@@ -156,7 +156,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     public AccountVO register(AccountDTO.RegisterDTO params) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
                 AuditDomain.USER_SERVICE,
-                ModuleConstants.MODULE_M01,
+                ModuleConstants.M01,
                 AuditAction.ACCOUNT_REGISTER
         );
         String password = params.getPassword();
@@ -171,7 +171,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         account.setPassword(encoder.encode(password));
         account.setDisplayName(displayName);
 //      初始化 待审核/未分配角色
-        account.setStatus(AccountStatus.PENDING);
+        account.setStatus(StatusConstants.PENDING);
         account.setCreatedAt(LocalDateTime.now());
         if (!this.save(account)) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
@@ -195,7 +195,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     @Override
     public void logout() {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01, AuditAction.ACCOUNT_LOGOUT);
+                AuditDomain.USER_SERVICE, ModuleConstants.M01, AuditAction.ACCOUNT_LOGOUT);
         Long accountId = UserContext.requireUser().accountId();
         clearUtil.clearAccountTokens(accountId);
         auditBuilder.objects(List.of(AuditObjectBuilder.create(AuditDomain.USER_SERVICE,
@@ -226,7 +226,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     }
 
     @Override
-    public PageResult<AccountVO> getAccounts(PageDTO pageDTO, String keyword, Integer status) {
+    public PageResult<AccountVO> getAccounts(PageDTO pageDTO, String keyword, String status) {
         int pageNum = pageDTO.getPage() < 1 ? 1 : pageDTO.getPage();
         int pageSize = pageDTO.getSize() < 1 ? 10 : pageDTO.getSize();
         Page<Account> page = new Page<>(pageNum, pageSize);
@@ -262,12 +262,12 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void setAccountStatus(Long accountId, Integer status) {
+    public void setAccountStatus(Long accountId, String status) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01,
-                Objects.equals(status, AccountStatus.DISABLED) ? AuditAction.ACCOUNT_DISABLE : AuditAction.ACCOUNT_UPDATE);
+                AuditDomain.USER_SERVICE, ModuleConstants.M01,
+                Objects.equals(status, StatusConstants.DISABLED) ? AuditAction.ACCOUNT_DISABLE : AuditAction.ACCOUNT_UPDATE);
         //只能修改为停用或者启用
-        if (status == null || status < AccountStatus.DISABLED || status > AccountStatus.PENDING) {
+        if ((!StatusConstants.DISABLED.equals(status) && !StatusConstants.ACTIVE.equals(status) && !StatusConstants.PENDING.equals(status))) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED));
         }
         Account account = this.getById(accountId);
@@ -275,14 +275,14 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT));
         }
 //        构建变化
-        Integer previousStatus = account.getStatus();
+        String previousStatus = account.getStatus();
 
         account.setStatus(status);
         if (!this.updateById(account)) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
         }
         //如果状态修改后不为正常后，清空可用token
-        if(status != AccountStatus.NORMAL) {
+        if (!StatusConstants.ACTIVE.equals(status)) {
             clearUtil.clearAccountTokens(accountId);
         }
 

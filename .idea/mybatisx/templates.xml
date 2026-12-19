@@ -6,7 +6,7 @@
         <option name="generateConfig">
           <GenerateConfig>
             <option name="annotationType" value="MYBATIS_PLUS3" />
-            <option name="basePackage" value="com.hcc.qingfengpu.auditclient" />
+            <option name="basePackage" value="com.hcc.qingfengpu.assetservice" />
             <option name="basePath" value="src/main/java" />
             <option name="classNameStrategy" value="camel" />
             <option name="encoding" value="UTF-8" />
@@ -15,8 +15,8 @@
             <option name="ignoreFieldSuffix" value="" />
             <option name="ignoreTablePrefix" value="iam_" />
             <option name="ignoreTableSuffix" value="" />
-            <option name="moduleName" value="audit-client" />
-            <option name="modulePath" value="$PROJECT_DIR$/audit-client" />
+            <option name="moduleName" value="asset-service" />
+            <option name="modulePath" value="$PROJECT_DIR$/asset-service" />
             <option name="moduleUIInfoList">
               <list>
                 <ModuleInfoGo>
@@ -26,7 +26,7 @@
                   <option name="encoding" value="${domain.encoding}" />
                   <option name="fileName" value="${domain.fileName}ServiceImpl" />
                   <option name="fileNameWithSuffix" value="${domain.fileName}ServiceImpl.java" />
-                  <option name="modulePath" value="$PROJECT_DIR$/audit-client" />
+                  <option name="modulePath" value="$PROJECT_DIR$/asset-service" />
                   <option name="packageName" value="${domain.basePackage}.service.impl" />
                 </ModuleInfoGo>
                 <ModuleInfoGo>
@@ -36,7 +36,7 @@
                   <option name="encoding" value="${domain.encoding}" />
                   <option name="fileName" value="${domain.fileName}Mapper" />
                   <option name="fileNameWithSuffix" value="${domain.fileName}Mapper.java" />
-                  <option name="modulePath" value="$PROJECT_DIR$/audit-client" />
+                  <option name="modulePath" value="$PROJECT_DIR$/asset-service" />
                   <option name="packageName" value="${domain.basePackage}.mapper" />
                 </ModuleInfoGo>
                 <ModuleInfoGo>
@@ -46,7 +46,7 @@
                   <option name="encoding" value="${domain.encoding}" />
                   <option name="fileName" value="${domain.fileName}Service" />
                   <option name="fileNameWithSuffix" value="${domain.fileName}Service.java" />
-                  <option name="modulePath" value="$PROJECT_DIR$/audit-client" />
+                  <option name="modulePath" value="$PROJECT_DIR$/asset-service" />
                   <option name="packageName" value="${domain.basePackage}.service" />
                 </ModuleInfoGo>
                 <ModuleInfoGo>
@@ -56,29 +56,51 @@
                   <option name="encoding" value="${domain.encoding}" />
                   <option name="fileName" value="${domain.fileName}Mapper" />
                   <option name="fileNameWithSuffix" value="${domain.fileName}Mapper.xml" />
-                  <option name="modulePath" value="$PROJECT_DIR$/audit-client" />
+                  <option name="modulePath" value="$PROJECT_DIR$/asset-service" />
                   <option name="packageName" value="${domain.basePackage}.mapper" />
                 </ModuleInfoGo>
               </list>
             </option>
             <option name="needSerializable" value="true" />
-            <option name="needsComment" value="true" />
             <option name="needsModel" value="false" />
-            <option name="relativePackage" value="" />
+            <option name="relativePackage" value="domain.entity" />
             <option name="superClass" value="" />
             <option name="tableUIInfoList">
               <list>
                 <TableUIInfo>
-                  <option name="className" value="AuditOutbox" />
-                  <option name="tableName" value="audit_outbox" />
+                  <option name="className" value="AssetCompany" />
+                  <option name="tableName" value="asset_company" />
+                </TableUIInfo>
+                <TableUIInfo>
+                  <option name="className" value="AssetDevice" />
+                  <option name="tableName" value="asset_device" />
+                </TableUIInfo>
+                <TableUIInfo>
+                  <option name="className" value="AssetDeviceSite" />
+                  <option name="tableName" value="asset_device_site" />
+                </TableUIInfo>
+                <TableUIInfo>
+                  <option name="className" value="AssetDuty" />
+                  <option name="tableName" value="asset_duty" />
+                </TableUIInfo>
+                <TableUIInfo>
+                  <option name="className" value="AssetModel" />
+                  <option name="tableName" value="asset_model" />
+                </TableUIInfo>
+                <TableUIInfo>
+                  <option name="className" value="AssetRegion" />
+                  <option name="tableName" value="asset_region" />
+                </TableUIInfo>
+                <TableUIInfo>
+                  <option name="className" value="AssetStation" />
+                  <option name="tableName" value="asset_station" />
                 </TableUIInfo>
               </list>
             </option>
             <option name="templatesName" value="mybatis-plus3" />
-            <option name="useLombokPlugin" value="true" />
           </GenerateConfig>
         </option>
-        <option name="moduleName" value="audit-client" />
+        <option name="moduleName" value="asset-service" />
         <option name="projectPath" value="$PROJECT_DIR$" />
         <option name="templateName" value="mybatis-plus3" />
       </TemplateContext>

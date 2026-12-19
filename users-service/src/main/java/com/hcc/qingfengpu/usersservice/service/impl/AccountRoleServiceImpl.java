@@ -11,7 +11,7 @@ import com.hcc.qingfengpu.common.constant.audit.AuditDomain;
 import com.hcc.qingfengpu.common.constant.audit.AuditObjectType;
 import com.hcc.qingfengpu.common.constant.audit.AuditResult;
 import com.hcc.qingfengpu.common.constant.audit.AuditSummaryField;
-import com.hcc.qingfengpu.common.constant.status.AccountStatus;
+import com.hcc.qingfengpu.common.constant.StatusConstants;
 import com.hcc.qingfengpu.common.exception.ServiceException;
 import com.hcc.qingfengpu.common.result.ResultEnum;
 import com.hcc.qingfengpu.common.utils.BeanConvertor;
@@ -81,7 +81,7 @@ public class AccountRoleServiceImpl extends ServiceImpl<AccountRoleMapper, Accou
     public PermissionVO.RoleAssignmentsVO setRoleAssignments(Long accountId, PermissionDTO.RoleAssignmentsDTO param,Boolean forceLogout) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
                 AuditDomain.USER_SERVICE,
-                ModuleConstants.MODULE_M01,
+                ModuleConstants.M01,
                 AuditAction.ROLE_ASSIGN
         );
         if (param.getValidTo() != null &&
@@ -125,7 +125,7 @@ public class AccountRoleServiceImpl extends ServiceImpl<AccountRoleMapper, Accou
     @Override
     public void revokeRoleAssignments(Long accountId, Long assignmentId, PermissionDTO.RevokeDTO revokeDTO) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01, AuditAction.ROLE_REVOKE);
+                AuditDomain.USER_SERVICE, ModuleConstants.M01, AuditAction.ROLE_REVOKE);
         boolean forceLogout = revokeDTO == null || revokeDTO.getForceLogout() == null || revokeDTO.getForceLogout();
         LocalDateTime revokeAt = revokeDTO != null ? revokeDTO.getRevokeAt() : null;
         // 默认立即生效
@@ -168,7 +168,7 @@ public class AccountRoleServiceImpl extends ServiceImpl<AccountRoleMapper, Accou
         }
         // 如果没有有效角色，将账户设置为PENDING
         if (count == 0) {
-            accountService.setAccountStatus(accountId, AccountStatus.PENDING);
+            accountService.setAccountStatus(accountId, StatusConstants.PENDING);
         }
         auditBuilder.objects(List.of(
                 AuditObjectBuilder.create(AuditDomain.USER_SERVICE, AuditObjectType.OBJECT_ACCOUNT,

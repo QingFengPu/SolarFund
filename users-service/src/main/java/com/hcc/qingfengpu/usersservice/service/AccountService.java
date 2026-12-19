@@ -27,9 +27,9 @@ public interface AccountService extends IService<Account> {
 
     AccountVO.UserPermissionsVO getMyPermissions();
 
-    PageResult<AccountVO>  getAccounts(@Valid PageDTO pageDTO, String keyword, Integer status);
+    PageResult<AccountVO>  getAccounts(@Valid PageDTO pageDTO, String keyword, String status);
 
     AccountVO.UserDetailsVO getAccountsByIds(Long accountId);
 
-    void setAccountStatus(Long accountId, Integer status);
+    void setAccountStatus(Long accountId, String status);
 }

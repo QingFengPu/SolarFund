@@ -2,6 +2,7 @@ package com.hcc.qingfengpu.usersservice.controller;
 
 
 import com.hcc.qingfengpu.common.annotation.RequireModule;
+import com.hcc.qingfengpu.common.constant.ModuleConstants;
 import com.hcc.qingfengpu.common.dto.PageDTO;
 import com.hcc.qingfengpu.common.result.PageResult;
 import com.hcc.qingfengpu.common.result.Result;
@@ -11,8 +12,6 @@ import com.hcc.qingfengpu.usersservice.service.AccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/account")
@@ -52,15 +51,15 @@ public class AccountsController {
     }
 
 //    分页查询账号
-    @RequireModule("M01")
+    @RequireModule(ModuleConstants.M01)
     @GetMapping("/accounts")
-    public PageResult<AccountVO> getAccounts(@Valid @ModelAttribute PageDTO pageDTO,@RequestParam(required = false) String keyword,@RequestParam(required = false) Integer status){
+    public PageResult<AccountVO> getAccounts(@Valid @ModelAttribute PageDTO pageDTO,@RequestParam(required = false) String keyword,@RequestParam(required = false) String status){
         PageResult<AccountVO> accountListVO = accountService.getAccounts(pageDTO,keyword,status);
         return accountListVO;
     }
 
 //    查询账号详情
-    @RequireModule("M01")
+    @RequireModule(ModuleConstants.M01)
     @GetMapping("/accounts/{accountId}")
     public Result<AccountVO.UserDetailsVO> getAccountsByIds(@PathVariable("accountId") Long accountId){
         AccountVO.UserDetailsVO userDetailsVO = accountService.getAccountsByIds(accountId);
@@ -72,9 +71,9 @@ public class AccountsController {
 
 
 //  修改账号状态
-    @RequireModule("M01")
+    @RequireModule(ModuleConstants.M01)
     @PostMapping("/accounts/{accountId}/status")
-    public Result<Void> setAccountStatus(@PathVariable("accountId") Long accountId,@RequestParam Integer status){
+    public Result<Void> setAccountStatus(@PathVariable("accountId") Long accountId,@RequestParam String status){
         accountService.setAccountStatus(accountId,status);
         return Result.success();
     }

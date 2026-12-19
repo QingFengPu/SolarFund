@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.assetservice.mapper.AssetDutyMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.assetservice.domain.entity.AssetDuty">
+            <id property="assignmentId" column="assignment_id" />
+            <result property="accountId" column="account_id" />
+            <result property="regionId" column="region_id" />
+            <result property="stationId" column="station_id" />
+            <result property="deviceId" column="device_id" />
+            <result property="duty" column="duty" />
+            <result property="validFrom" column="valid_from" />
+            <result property="validTo" column="valid_to" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        assignment_id,account_id,region_id,station_id,device_id,duty,
+        valid_from,valid_to
+    </sql>
+</mapper>

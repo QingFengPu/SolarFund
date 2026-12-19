@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.assetservice.mapper.AssetStationMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.assetservice.domain.entity.AssetStation">
+            <id property="stationId" column="station_id" />
+            <result property="regionId" column="region_id" />
+            <result property="stationCode" column="station_code" />
+            <result property="name" column="name" />
+            <result property="location" column="location" />
+            <result property="latitude" column="latitude" />
+            <result property="longitude" column="longitude" />
+            <result property="installedCapacityKw" column="installed_capacity_kw" />
+            <result property="commissionedAt" column="commissioned_at" />
+            <result property="constructionInfo" column="construction_info" />
+            <result property="status" column="status" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        station_id,region_id,station_code,name,location,latitude,
+        longitude,installed_capacity_kw,construction_info,commissioned_at,status
+    </sql>
+</mapper>

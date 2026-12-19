@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.assetservice.mapper.AssetRegionMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.assetservice.domain.entity.AssetRegion">
+            <id property="regionId" column="region_id" />
+            <result property="companyId" column="company_id" />
+            <result property="regionCode" column="region_code" />
+            <result property="name" column="name" />
+            <result property="status" column="status" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        region_id,company_id,region_code,name,status
+    </sql>
+</mapper>

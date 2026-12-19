@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.assetservice.mapper.AssetDeviceMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.assetservice.domain.entity.AssetDevice">
+            <id property="deviceId" column="device_id" />
+            <result property="deviceCode" column="device_code" />
+            <result property="deviceModelId" column="device_model_id" />
+            <result property="name" column="name" />
+            <result property="parameters" column="parameters" />
+            <result property="lifecycleStatus" column="lifecycle_status" />
+            <result property="commissionedAt" column="commissioned_at" />
+            <result property="retiredAt" column="retired_at" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        device_id,device_code,device_model_id,name,parameters,lifecycle_status,
+        commissioned_at,retired_at
+    </sql>
+</mapper>

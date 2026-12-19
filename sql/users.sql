@@ -17,7 +17,7 @@ CREATE TABLE `iam_account` (
                                `username`      VARCHAR(64) NOT NULL COMMENT '登录名，唯一，入库前统一转小写',
                                `display_name`  VARCHAR(100) NOT NULL COMMENT '显示名称，界面展示用',
                                `password`      VARCHAR(255) NOT NULL COMMENT '密码哈希',
-                               `status`        TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '账号状态：0=停用 1=启用 2=待审核',
+                               `status`        VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT '账号状态：DISABLED PENDING ACTIVE',
                                `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                                `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                                PRIMARY KEY (`id`),
@@ -197,9 +197,9 @@ INSERT INTO iam_account (
     status
 ) VALUES
       (1, 'admin', '系统管理员',
-       '$10$74W2ER/EY6ugQ1QcgO.gjeWbeEH7N.PtD.EjQPkCpSK6dOaAPsM/e', 1),
+       '$10$74W2ER/EY6ugQ1QcgO.gjeWbeEH7N.PtD.EjQPkCpSK6dOaAPsM/e', 'ACTIVE'),
       (2, 'tech', '技术维护人员',
-       '$10$74W2ER/EY6ugQ1QcgO.gjeWbeEH7N.PtD.EjQPkCpSK6dOaAPsM/e', 1);
+       '$10$74W2ER/EY6ugQ1QcgO.gjeWbeEH7N.PtD.EjQPkCpSK6dOaAPsM/e', 'ACTIVE');
 
 
 -- =============================================

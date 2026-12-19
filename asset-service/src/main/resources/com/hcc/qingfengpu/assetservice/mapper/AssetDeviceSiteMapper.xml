@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hcc.qingfengpu.assetservice.mapper.AssetDeviceSiteMapper">
+
+    <resultMap id="BaseResultMap" type="com.hcc.qingfengpu.assetservice.domain.entity.AssetDeviceSite">
+            <id property="placementId" column="placement_id" />
+            <result property="deviceId" column="device_id" />
+            <result property="stationId" column="station_id" />
+            <result property="validFrom" column="valid_from" />
+            <result property="validTo" column="valid_to" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        placement_id,device_id,station_id,valid_from,valid_to
+    </sql>
+</mapper>

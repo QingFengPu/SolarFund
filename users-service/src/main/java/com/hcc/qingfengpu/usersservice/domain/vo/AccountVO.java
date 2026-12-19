@@ -14,7 +14,7 @@ public class AccountVO {
     private Long id;
     private String username;
     private String displayName;
-    private Integer status;
+    private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

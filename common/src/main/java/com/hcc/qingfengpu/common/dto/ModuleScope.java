@@ -53,7 +53,7 @@ public record ModuleScope(
      */
     public static ModuleScope fromString(String scopeStr) {
         if (scopeStr == null || scopeStr.isBlank()) {
-            throw new IllegalArgumentException("Module scope string cannot be null or blank");
+            throw new IllegalArgumentException("ModuleConstants scope string cannot be null or blank");
         }
 
         String[] parts = scopeStr.split(":");

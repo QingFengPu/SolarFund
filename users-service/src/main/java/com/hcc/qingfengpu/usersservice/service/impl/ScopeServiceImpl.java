@@ -88,7 +88,7 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
     public PermissionVO.ScopesVO setScopesById(Long accountId, Long assignmentId, PermissionDTO.SetPermissionDTO param, Boolean forceLogout) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
                 AuditDomain.USER_SERVICE,
-                ModuleConstants.MODULE_M01,
+                ModuleConstants.M01,
                 AuditAction.SCOPE_CREATE);
         //查询AccountRoleMapper得到关联
         AccountRole accountRole = accountRoleMapper.selectById(assignmentId);
@@ -149,7 +149,7 @@ public class ScopeServiceImpl extends ServiceImpl<ScopeMapper, Scope>
     @Override
     public void revokeScopes(Long accountId, Long assignmentId, Long scopeId, PermissionDTO.RevokeDTO revokeDTO) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(
-                AuditDomain.USER_SERVICE, ModuleConstants.MODULE_M01, AuditAction.SCOPE_REVOKE);
+                AuditDomain.USER_SERVICE, ModuleConstants.M01, AuditAction.SCOPE_REVOKE);
         boolean forceLogout = revokeDTO == null || revokeDTO.getForceLogout() == null || revokeDTO.getForceLogout();
         LocalDateTime revokeAt = revokeDTO != null ? revokeDTO.getRevokeAt() : null;
         // 查询Scope

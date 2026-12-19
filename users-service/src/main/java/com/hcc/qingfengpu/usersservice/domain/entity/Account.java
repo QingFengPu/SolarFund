@@ -35,9 +35,9 @@ public class Account implements Serializable {
     */
     private String password;
     /**
-    * 账号状态：1=启用 0=停用 2=待审核/待分配角色
+    * 账号状态：DISABLED PENDING ACTIVE
     */
-    private Integer status;
+    private String status;
     /**
      * 创建时间
      */
