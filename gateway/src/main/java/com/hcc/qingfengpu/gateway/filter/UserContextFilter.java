@@ -65,9 +65,7 @@ public class UserContextFilter implements GlobalFilter, Ordered {
                     String tokenId = authentication.getDetails() instanceof String value ? value : null;
                     Object temp = tokenId == null ? null : redisTemplate.opsForValue().get(DISABLE_TOKEN_ID + tokenId);
                     if (temp != null) {
-                        return Mono.error(
-                                new UnauthorizedException("Token无效或已过期")
-                        );
+                        return Mono.error(new UnauthorizedException("Token无效或已过期"));
                     }
 
                     // 设置用户信息到 ThreadLocal（供下游服务访问）

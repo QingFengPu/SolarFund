@@ -1,4 +1,4 @@
-﻿package com.hcc.qingfengpu.assetservice.controller;
+package com.hcc.qingfengpu.assetservice.controller;
 
 import com.hcc.qingfengpu.assetservice.domain.dto.DeviceDTO;
 import com.hcc.qingfengpu.assetservice.domain.vo.DeviceVO;
@@ -31,9 +31,9 @@ public class DevicesController {
 
     // 新增设备
     @PostMapping
-    public Result<DeviceVO> createDevice(@Valid @RequestBody DeviceDTO.DeviceCreateDTO params) {
-        DeviceVO deviceVO = assetDeviceService.createDevice(params);
-        return Result.ok(deviceVO);
+    public Result<Void> createDevice(@Valid @RequestBody DeviceDTO.DeviceCreateDTO params) {
+        assetDeviceService.createDevice(params);
+        return Result.success();
     }
 
     // 设备详情
@@ -44,7 +44,7 @@ public class DevicesController {
     }
 
     // 修改设备信息
-    @PutMapping("/{deviceId}")
+    @PostMapping("/{deviceId}")
     public Result<Void> updateDevice(@PathVariable("deviceId") Long deviceId, @Valid @RequestBody DeviceDTO.DeviceUpdateDTO params) {
         assetDeviceService.updateDevice(deviceId, params);
         return Result.success();
@@ -58,7 +58,7 @@ public class DevicesController {
     }
 
     // 设备退役
-    @PostMapping("/{deviceId}/retire")
+    @DeleteMapping("/{deviceId}")
     public Result<Void> retireDevice(@PathVariable("deviceId") Long deviceId, @Valid @RequestBody DeviceDTO.DeviceRetireDTO params) {
         assetDeviceService.retireDevice(deviceId, params);
         return Result.success();
@@ -71,8 +71,6 @@ public class DevicesController {
         return Result.success();
     }
 
-
-
     // 查询设备归属历史
     @GetMapping("/{deviceId}/history")
     public Result<List<DeviceVO.DeviceHistoryVO>> getDeviceHistory(@PathVariable("deviceId") Long deviceId) {
@@ -80,11 +78,5 @@ public class DevicesController {
         return Result.ok(history);
     }
 
-    // 查询设备关联信息
-    @GetMapping("/{deviceId}/relations")
-    public Result<DeviceVO.DeviceRelationsVO> getDeviceRelations(@PathVariable("deviceId") Long deviceId) {
-        DeviceVO.DeviceRelationsVO relations = assetDeviceService.getDeviceRelations(deviceId);
-        return Result.ok(relations);
-    }
 
 }

@@ -24,6 +24,11 @@ spring:
               uri: lb://audit-service
               predicates:
                 - Path=/audit/**
+
+            - id: asset-service
+              uri: lb://asset-service
+              predicates:
+                - Path=/asset/**
   data:
     redis:
       host: 127.0.0.1

@@ -10,13 +10,84 @@
             <result property="deviceModelId" column="device_model_id" />
             <result property="name" column="name" />
             <result property="parameters" column="parameters" />
-            <result property="lifecycleStatus" column="lifecycle_status" />
+            <result property="status" column="status" />
             <result property="commissionedAt" column="commissioned_at" />
             <result property="retiredAt" column="retired_at" />
     </resultMap>
 
     <sql id="Base_Column_List">
-        device_id,device_code,device_model_id,name,parameters,lifecycle_status,
+        device_id,device_code,device_model_id,name,parameters,status,
         commissioned_at,retired_at
     </sql>
+
+    <sql id="DeviceByStation">
+        device_id IN (SELECT device_id FROM asset_device_site
+                WHERE station_id = #{stationId}
+                AND valid_from &lt;= #{validAt}
+                AND (valid_to IS NULL OR valid_to &gt; #{validAt}))
+    </sql>
+
+    <sql id="DeviceByRegion">
+        device_id IN (SELECT ds.device_id FROM asset_device_site ds
+                JOIN asset_station s ON s.station_id = ds.station_id
+                WHERE s.region_id = #{regionId}
+                AND ds.valid_from &lt;= #{validAt}
+                AND (ds.valid_to IS NULL OR ds.valid_to &gt; #{validAt}))
+    </sql>
+
+    <sql id="DeviceByType">
+        device_model_id IN (SELECT device_model_id FROM asset_model WHERE device_type = #{deviceType})
+    </sql>
+
+    <sql id="StationDeviceByStation">
+        device_id IN (SELECT device_id FROM asset_device_site
+                WHERE station_id = #{stationId}
+                AND valid_from &lt;= #{validAt}
+                AND (valid_to IS NULL OR valid_to &gt; #{validAt}))
+    </sql>
+
+    <select id="selectPageByQuery" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM asset_device
+        <where>
+            <if test="query.status != null and query.status != ''">
+                AND lifecycle_status = #{query.lifecycleStatus}
+            </if>
+            <if test="query.keyword != null and query.keyword.trim() != ''">
+                <bind name="keyword" value="query.keyword.trim()" />
+                AND (name LIKE CONCAT('%', #{keyword}, '%')
+                    OR device_code LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="query.stationId != null">
+                AND device_id IN (
+                    SELECT device_id FROM asset_device_site
+                    WHERE station_id = #{query.stationId}
+                    AND valid_from &lt;= #{validAt}
+                    AND (valid_to IS NULL OR valid_to &gt; #{validAt})
+                )
+            </if>
+            <if test="query.regionId != null">
+                AND device_id IN (
+                    SELECT ds.device_id FROM asset_device_site ds
+                    JOIN asset_station s ON s.station_id = ds.station_id
+                    WHERE s.region_id = #{query.regionId}
+                    AND ds.valid_from &lt;= #{validAt}
+                    AND (ds.valid_to IS NULL OR ds.valid_to &gt; #{validAt})
+                )
+            </if>
+            <if test="query.deviceType != null and query.deviceType != ''">
+                AND device_model_id IN (
+                    SELECT device_model_id FROM asset_model WHERE device_type = #{query.deviceType}
+                )
+            </if>
+        </where>
+        ORDER BY device_id DESC
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM asset_device
+        WHERE device_id = #{deviceId}
+        FOR UPDATE
+    </select>
 </mapper>

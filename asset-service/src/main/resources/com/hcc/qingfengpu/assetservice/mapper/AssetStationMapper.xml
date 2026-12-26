@@ -14,12 +14,33 @@
             <result property="longitude" column="longitude" />
             <result property="installedCapacityKw" column="installed_capacity_kw" />
             <result property="commissionedAt" column="commissioned_at" />
-            <result property="constructionInfo" column="construction_info" />
             <result property="status" column="status" />
     </resultMap>
 
     <sql id="Base_Column_List">
         station_id,region_id,station_code,name,location,latitude,
-        longitude,installed_capacity_kw,construction_info,commissioned_at,status
+        longitude,installed_capacity_kw,commissioned_at,status
     </sql>
+
+    <!-- 电站设备列表（按时间段过滤） -->
+    <select id="selectStationDevices" resultType="com.hcc.qingfengpu.assetservice.domain.entity.AssetDevice">
+        SELECT DISTINCT d.*
+        FROM asset_device_site ads
+        INNER JOIN asset_device d ON d.device_id = ads.device_id
+        LEFT JOIN asset_model m ON m.device_model_id = d.device_model_id
+        WHERE ads.station_id = #{stationId}
+        AND ads.valid_from &lt;= #{now}
+        AND (ads.valid_to IS NULL OR ads.valid_to &gt; #{now})
+
+        <if test="lifecycleStatus != null and lifecycleStatus != ''">
+            AND d.lifecycle_status = #{lifecycleStatus}
+        </if>
+
+        <if test="deviceType != null and deviceType != ''">
+            AND m.device_type = #{deviceType}
+        </if>
+
+        ORDER BY d.device_id DESC
+    </select>
+
 </mapper>

@@ -27,23 +27,17 @@ public class DeviceModelDTO {
 
         private String manufacturer;
 
-        private String modelCode;
-
         private Map<String, Object> specification;
 
     }
 
     // 修改设备型号
-    @Data
-    public static class DeviceModelUpdateDTO {
+        @Data
+        public static class DeviceModelUpdateDTO {
 
-        private String manufacturer;
+            private String manufacturer;
 
-        private String modelCode;
-
-        private Map<String, Object> specification;
-
-        private String status;
+            private Map<String, Object> specification;
 
     }
 

@@ -28,12 +28,8 @@ public class UserInfoInterceptor implements HandlerInterceptor {
 
 
     @Override
-    public boolean preHandle(HttpServletRequest request,
-                             @NonNull HttpServletResponse response,
-                             @NonNull Object handler) {
-
+    public boolean preHandle(HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler) {
         String accountIdStr = request.getHeader(ACCOUNT_ID);
-
         // 允许未认证的请求通过
         if (accountIdStr == null || accountIdStr.isBlank()) {
             return true;
@@ -75,10 +71,7 @@ public class UserInfoInterceptor implements HandlerInterceptor {
     }
 
     @Override
-    public void afterCompletion(@NonNull HttpServletRequest request,
-                                @NonNull HttpServletResponse response,
-                                @NonNull Object handler,
-                                Exception ex) {
+    public void afterCompletion(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Object handler, Exception ex) {
 
         UserContext.removeUser();
     }

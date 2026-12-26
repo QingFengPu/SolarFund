@@ -28,7 +28,7 @@ public class DeviceVO {
 
     private String name;
 
-    private String lifecycleStatus;
+    private String status;
 
 
     // 设备详情

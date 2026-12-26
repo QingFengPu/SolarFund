@@ -8,7 +8,7 @@ import java.io.Serializable;
  * 模块访问范围
  *
  * @param moduleCode 模块编码（如 M01-M13）
- * @param scopeType  范围类型（PLATFORM / COMPANY / REGION / STATION）
+ * @param scopeType  范围类型（PLATFORM / COMPANY_PREFIX / REGION / STATION）
  * @param scopeId    范围编号（PLATFORM 时为 null，其他类型为对应的 ID）
  */
 public record ModuleScope(
@@ -24,7 +24,7 @@ public record ModuleScope(
     //Jackson 默认会将符合 JavaBean 命名规则的 isXxx() 方法识别为 JSON 属性，因此序列化时输出了
     @JsonIgnore
     public boolean isCompany() {
-        return "COMPANY".equals(scopeType);
+        return "COMPANY_PREFIX".equals(scopeType);
     }
 
     /**

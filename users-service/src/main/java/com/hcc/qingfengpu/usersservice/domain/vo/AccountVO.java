@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.hcc.qingfengpu.common.dto.ModuleScope;
 import com.hcc.qingfengpu.usersservice.domain.entity.Role;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -40,10 +41,10 @@ public class AccountVO {
         private List<Role> roleList;
         private List<ModuleScope> moduleScopes;
     }
+    @EqualsAndHashCode(callSuper = true)
     @JsonPropertyOrder({"account", "roleCodes"})
     @Data
-    public static class UserDetailsVO{
-        private AccountVO account;
+    public static class UserDetailsVO extends AccountVO{
         private List<Role> roleList;
     }
 

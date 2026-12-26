@@ -24,7 +24,7 @@ import com.hcc.qingfengpu.common.exception.ServiceException;
 import com.hcc.qingfengpu.common.result.PageResult;
 import com.hcc.qingfengpu.common.result.ResultEnum;
 import com.hcc.qingfengpu.common.utils.BeanConvertor;
-import com.hcc.qingfengpu.common.utils.CodeGenerator;
+import com.hcc.qingfengpu.common.utils.ToolsUtil;
 import com.hcc.qingfengpu.common.utils.PageConvertor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +32,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.Map;
+
+import static com.hcc.qingfengpu.common.constant.CodePrefix.REGION_PREFIX;
+import static com.hcc.qingfengpu.common.constant.audit.AuditAction.REGION_CREATE;
+import static com.hcc.qingfengpu.common.constant.audit.AuditAction.REGION_DISABLE;
+import static com.hcc.qingfengpu.common.constant.audit.AuditAction.REGION_UPDATE;
+import static com.hcc.qingfengpu.common.constant.audit.AuditDomain.ASSET_SERVICE;
+import static com.hcc.qingfengpu.common.constant.audit.AuditObjectType.OBJECT_REGION;
+import static com.hcc.qingfengpu.common.constant.audit.AuditSummaryField.*;
 
 /**
  * @author hcc64
@@ -41,43 +49,44 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AssetRegionServiceImpl extends ServiceImpl<AssetRegionMapper, AssetRegion>
         implements AssetRegionService {
-
-    private static final String ASSET_SERVICE = "ASSET_SERVICE";
-
     private final AssetCompanyMapper assetCompanyMapper;
     private final AuditOutboxService auditOutboxService;
     private final AuditUtil auditUtil;
 
     @Override
-    public PageResult<RegionVO> getRegions(RegionDTO.RegionQueryDTO params, PageDTO page) {
-        int pageNum = page.getPage() == null || page.getPage() < 1 ? 1 : page.getPage();
-        int pageSize = page.getSize() == null || page.getSize() < 1 ? 10 : page.getSize();
+    public PageResult<RegionVO> getRegions(RegionDTO.RegionQueryDTO params, PageDTO page,Long companyId) {
         String keyword = params.getKeyword();
         String status = params.getStatus();
         LambdaQueryWrapper<AssetRegion> wrapper = new LambdaQueryWrapper<AssetRegion>()
-                .select(AssetRegion::getRegionId, AssetRegion::getName)
-                .eq(params.getCompanyId() != null, AssetRegion::getCompanyId, params.getCompanyId())
+                .eq(companyId != null, AssetRegion::getCompanyId, companyId)
                 .eq(StringUtils.hasText(status), AssetRegion::getStatus, status)
-                .and(StringUtils.hasText(keyword), w -> w.like(AssetRegion::getName, keyword.strip())
-                        .or().like(AssetRegion::getRegionCode, keyword.strip()))
+                .and(StringUtils.hasText(keyword), w -> w.like(AssetRegion::getName, keyword)
+                        .or()
+                        .like(AssetRegion::getRegionCode, keyword))
                 .orderByDesc(AssetRegion::getRegionId);
 
-        Page<AssetRegion> regions = this.page(new Page<>(pageNum, pageSize), wrapper);
+        Page<AssetRegion> regions = this.page(ToolsUtil.buildPage(page),wrapper);
         return PageConvertor.convert(regions, RegionVO::new);
     }
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public RegionVO createRegion(RegionDTO.RegionCreateDTO params) {
-        AuditEventBuilder auditBuilder = auditUtil.initAudit(ASSET_SERVICE, ModuleConstants.M02, "REGION_CREATE");
-        if (params.getCompanyId() == null) {
+    public RegionVO createRegion(RegionDTO.RegionCreateDTO params , Long companyId) {
+        AuditEventBuilder auditBuilder = auditUtil.initAudit(ASSET_SERVICE, ModuleConstants.M02, REGION_CREATE);
+        if (companyId == null) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "请选择所属公司"));
         }
-        String name = validateName(params.getName(), auditBuilder);
+        String name = params.getName();
+        String value = name == null ? "" : name.strip();
+        if (value.isEmpty() || value.codePointCount(0, value.length()) > 128) {
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "地区名称应为1至128个字符"));
+        }
         String status = params.getStatus() == null ? StatusConstants.ACTIVE : params.getStatus();
-        validateStatus(status, auditBuilder);
+        if (!StatusConstants.ACTIVE.equals(status) && !StatusConstants.DISABLED.equals(status)) {
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "地区状态无效"));
+        }
 
-        AssetCompany company = assetCompanyMapper.selectById(params.getCompanyId());
+        AssetCompany company = assetCompanyMapper.selectById(companyId);
         if (company == null) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "所属公司不存在"));
         }
@@ -87,16 +96,16 @@ public class AssetRegionServiceImpl extends ServiceImpl<AssetRegionMapper, Asset
 
         AssetRegion region = new AssetRegion();
         region.setCompanyId(company.getCompanyId());
-        region.setRegionCode(CodeGenerator.generate(CodePrefix.REGION));
+        region.setRegionCode(ToolsUtil.generateCode(CodePrefix.REGION_PREFIX));
         region.setName(name);
         region.setStatus(status);
         if (!this.save(region)) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
         }
 
-        auditBuilder.object(AuditObjectBuilder.create(ASSET_SERVICE, "REGION", region.getRegionId().toString()))
-                .after(Map.of("companyId", region.getCompanyId(), "regionCode", region.getRegionCode(),
-                        "name", name, AuditSummaryField.STATUS, status));
+        auditBuilder.object(AuditObjectBuilder.create(ASSET_SERVICE, OBJECT_REGION, region.getRegionId().toString()))
+                .after(Map.of(COMPANY_ID, region.getCompanyId(), REGION_CODE, region.getRegionCode(),
+                        REGION_NAME, name, AuditSummaryField.STATUS, status));
         auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
         return BeanConvertor.convert(region, RegionVO::new);
     }
@@ -113,26 +122,32 @@ public class AssetRegionServiceImpl extends ServiceImpl<AssetRegionMapper, Asset
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void updateRegion(Long regionId, RegionDTO.RegionUpdateDTO params) {
-        updateRegion(regionId, params.getName(), params.getStatus(), "REGION_UPDATE");
+        updateRegion(regionId, params.getName(), params.getStatus(), REGION_UPDATE);
     }
 
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void disableRegion(Long regionId) {
-        updateRegion(regionId, null, StatusConstants.DISABLED, "REGION_DISABLE");
+        updateRegion(regionId, null, StatusConstants.DISABLED, REGION_DISABLE);
     }
 
     private void updateRegion(Long regionId, String name, String status, String action) {
         AuditEventBuilder auditBuilder = auditUtil.initAudit(ASSET_SERVICE, ModuleConstants.M02, action)
-                .object(AuditObjectBuilder.create(ASSET_SERVICE, "REGION", regionId.toString()));
+                .object(AuditObjectBuilder.create(ASSET_SERVICE, OBJECT_REGION, regionId.toString()));
         if (name == null && status == null) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "请提供地区名称或状态"));
         }
         if (name != null) {
-            name = validateName(name, auditBuilder);
+            String value = name.strip();
+            if (value.isEmpty() || value.codePointCount(0, value.length()) > 128) {
+                throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "地区名称应为1至128个字符"));
+            }
+            name = value;
         }
         if (status != null) {
-            validateStatus(status, auditBuilder);
+            if (!StatusConstants.ACTIVE.equals(status) && !StatusConstants.DISABLED.equals(status)) {
+                throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "地区状态无效"));
+            }
         }
 
         AssetRegion region = this.getById(regionId);
@@ -147,24 +162,10 @@ public class AssetRegionServiceImpl extends ServiceImpl<AssetRegionMapper, Asset
         if (!updated) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
         }
-
-        auditBuilder.before(Map.of("name", region.getName(), AuditSummaryField.STATUS, region.getStatus()))
-                .after(Map.of("name", name == null ? region.getName() : name,
+        auditBuilder.before(Map.of(REGION_NAME, region.getName(), AuditSummaryField.STATUS, region.getStatus()))
+                .after(Map.of(REGION_NAME, name == null ? region.getName() : name,
                         AuditSummaryField.STATUS, status == null ? region.getStatus() : status));
         auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
     }
 
-    private String validateName(String name, AuditEventBuilder auditBuilder) {
-        String value = name == null ? "" : name.strip();
-        if (value.isEmpty() || value.codePointCount(0, value.length()) > 128) {
-            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "地区名称应为1至128个字符"));
-        }
-        return value;
-    }
-
-    private void validateStatus(String status, AuditEventBuilder auditBuilder) {
-        if (!StatusConstants.ACTIVE.equals(status) && !StatusConstants.DISABLED.equals(status)) {
-            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "地区状态无效"));
-        }
-    }
 }

@@ -13,6 +13,12 @@ public final class AuditSummaryField {
     public static final String VALID_FROM = "validFrom";
     public static final String VALID_TO = "validTo";
 
+    public static final String COMPANY_NAME = "companyName";
+    public static final String COMPANY_ID = "COMPANYId";
+
+    public static final String REGION_NAME = "regionName";
+    public static final String REGION_CODE = "regionCode";
+
     private AuditSummaryField() {
     }
 }

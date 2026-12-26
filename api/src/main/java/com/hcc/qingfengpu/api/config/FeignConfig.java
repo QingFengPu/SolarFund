@@ -4,13 +4,13 @@ import com.hcc.qingfengpu.common.constant.HeaderConstants;
 import com.hcc.qingfengpu.common.dto.ModuleScope;
 import com.hcc.qingfengpu.common.utils.UserContext;
 import feign.RequestInterceptor;
-import feign.RequestTemplate;
 import org.springframework.context.annotation.Bean;
 import feign.Logger;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class FeignConfig {
     @Bean
@@ -34,7 +34,11 @@ public class FeignConfig {
                     );
                 }
                 template.header(HeaderConstants.ROLE_CODES, roleCodes);
-                template.header(HeaderConstants.MODULE_SCOPES, moduleScopes.toString());
+                template.header(HeaderConstants.MODULE_SCOPES, moduleScopes.stream()
+                                .map(scope -> scope.moduleCode() + ":" + scope.scopeType()
+                                        + (scope.scopeId() == null ? "" : ":" + scope.scopeId()))
+                                .collect(Collectors.joining(","))
+                );
             }
         };
     }

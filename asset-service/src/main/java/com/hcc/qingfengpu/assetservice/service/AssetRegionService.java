@@ -14,9 +14,9 @@ import jakarta.validation.Valid;
 */
 public interface AssetRegionService extends IService<AssetRegion> {
 
-    PageResult<RegionVO> getRegions(RegionDTO.RegionQueryDTO params, PageDTO page);
+    PageResult<RegionVO> getRegions(RegionDTO.RegionQueryDTO params, PageDTO page , Long companyId);
 
-    RegionVO createRegion(RegionDTO.RegionCreateDTO params);
+    RegionVO createRegion(RegionDTO.RegionCreateDTO params , Long companyId);
 
     RegionVO.RegionDetailVO getRegionById(Long regionId);
 

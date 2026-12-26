@@ -16,7 +16,6 @@ import java.util.List;
 */
 public interface AssetDeviceService extends IService<AssetDevice> {
 
-    DeviceVO.DeviceRelationsVO getDeviceRelations(Long deviceId);
 
     List<DeviceVO.DeviceHistoryVO> getDeviceHistory(Long deviceId);
 
@@ -30,7 +29,7 @@ public interface AssetDeviceService extends IService<AssetDevice> {
 
     DeviceVO.DeviceDetailVO getDeviceById(Long deviceId);
 
-    DeviceVO createDevice(DeviceDTO.@Valid DeviceCreateDTO params);
+    void createDevice(DeviceDTO.@Valid DeviceCreateDTO params);
 
     PageResult<DeviceVO> getDevices(@Valid PageDTO pageDTO, DeviceDTO.@Valid DeviceQueryDTO params);
 }

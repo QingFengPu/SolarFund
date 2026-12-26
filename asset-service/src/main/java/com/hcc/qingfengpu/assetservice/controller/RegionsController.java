@@ -1,4 +1,4 @@
-﻿package com.hcc.qingfengpu.assetservice.controller;
+package com.hcc.qingfengpu.assetservice.controller;
 
 import com.hcc.qingfengpu.assetservice.domain.dto.CompanyDTO;
 import com.hcc.qingfengpu.assetservice.domain.dto.RegionDTO;
@@ -27,7 +27,12 @@ public class RegionsController {
 
     private final AssetRegionService assetRegionService;
 
-
+    //   创建公司
+    @PostMapping("/companies")
+    public Result<Void> CreateCompanies( @Valid @RequestBody CompanyDTO params) {
+        assetCompanyService.CreateCompanies(params);
+        return Result.success();
+    }
     // 查询公司列表
     @GetMapping("/companies")
     public Result<List<CompanyVO>> getCompanies() {
@@ -37,30 +42,32 @@ public class RegionsController {
 
     // 查询公司详情
     @GetMapping("/companies/{companyId}")
-    public Result<CompanyVO.CompanyDetailVO> getCompanyById(@PathVariable("companyId") Long companyId) {
+    public Result<CompanyVO.CompanyDetailVO> getCompanyById(@PathVariable Long companyId) {
         CompanyVO.CompanyDetailVO companyVO = assetCompanyService.getCompanyById(companyId);
         return Result.ok(companyVO);
     }
 
     // 修改公司名称、状态
-    @PutMapping("/companies/{companyId}")
-    public Result<Void> updateCompany(@PathVariable("companyId") Long companyId, @Valid @RequestBody CompanyDTO params) {
+    @PostMapping("/companies/{companyId}")
+    public Result<Void> updateCompany(@PathVariable Long companyId, @Valid @RequestBody CompanyDTO params) {
         assetCompanyService.updateCompany(companyId, params);
         return Result.success();
     }
 
 
+
+
     // 分页查询地区
-    @GetMapping("/regions")
-    public PageResult<RegionVO> getRegions(@Valid @ModelAttribute RegionDTO.RegionQueryDTO params ,@Valid @ModelAttribute PageDTO page) {
-        PageResult<RegionVO> regions = assetRegionService.getRegions(params, page);
+    @GetMapping("/companies/{companyId}/regions")
+    public PageResult<RegionVO> getRegions(@Valid @ModelAttribute RegionDTO.RegionQueryDTO params , @Valid @ModelAttribute PageDTO page, @PathVariable Long companyId) {
+        PageResult<RegionVO> regions = assetRegionService.getRegions(params, page, companyId);
         return regions;
     }
 
     // 新增地区
-    @PostMapping("/regions")
-    public Result<RegionVO> createRegion(@Valid @RequestBody RegionDTO.RegionCreateDTO params) {
-        RegionVO regionVO = assetRegionService.createRegion(params);
+    @PostMapping("/companies/{companyId}/regions")
+    public Result<RegionVO> createRegion(@Valid @RequestBody RegionDTO.RegionCreateDTO params, @PathVariable Long companyId) {
+        RegionVO regionVO = assetRegionService.createRegion(params , companyId);
         return Result.ok(regionVO);
     }
 
@@ -72,7 +79,7 @@ public class RegionsController {
     }
 
     // 修改地区
-    @PutMapping("/regions/{regionId}")
+    @PostMapping("/regions/{regionId}")
     public Result<Void> updateRegion(@PathVariable("regionId") Long regionId, @Valid @RequestBody RegionDTO.RegionUpdateDTO params) {
         assetRegionService.updateRegion(regionId, params);
         return Result.success();

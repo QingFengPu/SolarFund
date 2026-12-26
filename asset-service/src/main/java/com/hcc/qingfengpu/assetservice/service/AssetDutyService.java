@@ -16,7 +16,7 @@ public interface AssetDutyService extends IService<AssetDuty> {
 
     PageResult<DutyVO> getDuties(PageDTO pageDTO, DutyDTO.DutyQueryDTO params);
 
-    DutyVO assignDuty(DutyDTO.DutyAssignDTO params);
+    void assignDuty(DutyDTO.DutyAssignDTO params);
 
     void endDuty(Long assignmentId, DutyDTO.DutyEndDTO params);
 }

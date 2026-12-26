@@ -45,8 +45,7 @@ public class AssetDevice implements Serializable {
     /**
     * PENDING/ACTIVE/DISABLED/RETIRED
     */
-    @TableField("lifecycle_status")
-    private String lifecycleStatus;
+    private String status;
     /**
     * 设备投运时刻
     */

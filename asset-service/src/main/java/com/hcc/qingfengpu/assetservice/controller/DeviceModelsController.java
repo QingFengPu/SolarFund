@@ -1,4 +1,4 @@
-﻿package com.hcc.qingfengpu.assetservice.controller;
+package com.hcc.qingfengpu.assetservice.controller;
 
 import com.hcc.qingfengpu.assetservice.domain.dto.DeviceModelDTO;
 import com.hcc.qingfengpu.assetservice.domain.vo.DeviceModelVO;
@@ -23,17 +23,16 @@ public class DeviceModelsController {
 
     // 分页查询设备型号
     @GetMapping
-    public PageResult<DeviceModelVO> getDeviceModels(@Valid @ModelAttribute PageDTO pageDTO,
-                                                     @Valid @ModelAttribute DeviceModelDTO.DeviceModelQueryDTO params) {
+    public PageResult<DeviceModelVO> getDeviceModels(@Valid @ModelAttribute PageDTO pageDTO, @Valid @ModelAttribute DeviceModelDTO.DeviceModelQueryDTO params) {
         PageResult<DeviceModelVO> deviceModelsVOPage = assetModelService.getDeviceModels(pageDTO, params);
         return deviceModelsVOPage;
     }
 
     // 新增设备型号
     @PostMapping
-    public Result<DeviceModelVO> createDeviceModel(@Valid @RequestBody DeviceModelDTO.DeviceModelCreateDTO params) {
-        DeviceModelVO deviceModelVO = assetModelService.createDeviceModel(params);
-        return Result.ok(deviceModelVO);
+    public Result<Void> createDeviceModel(@Valid @RequestBody DeviceModelDTO.DeviceModelCreateDTO params) {
+        assetModelService.createDeviceModel(params);
+        return Result.success();
     }
 
     // 查询设备型号详情
@@ -44,16 +43,15 @@ public class DeviceModelsController {
     }
 
     // 修改设备型号
-    @PutMapping("/{modelId}")
-    public Result<Void> updateDeviceModel(@PathVariable("modelId") Long modelId,
-                                          @Valid @RequestBody DeviceModelDTO.DeviceModelUpdateDTO params) {
+    @PostMapping("/{modelId}")
+    public Result<Void> updateDeviceModel(@PathVariable Long modelId, @Valid @RequestBody DeviceModelDTO.DeviceModelUpdateDTO params) {
         assetModelService.updateDeviceModel(modelId, params);
         return Result.success();
     }
 
     // 停用设备型号
-    @PostMapping("/{modelId}/disable")
-    public Result<Void> disableDeviceModel(@PathVariable("modelId") Long modelId) {
+    @DeleteMapping("/{modelId}")
+    public Result<Void> disableDeviceModel(@PathVariable Long modelId) {
         assetModelService.disableDeviceModel(modelId);
         return Result.success();
     }

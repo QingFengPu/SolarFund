@@ -20,4 +20,5 @@ public interface AssetCompanyService extends IService<AssetCompany> {
 
     void updateCompany(Long companyId,CompanyDTO params);
 
+    void CreateCompanies(CompanyDTO params);
 }

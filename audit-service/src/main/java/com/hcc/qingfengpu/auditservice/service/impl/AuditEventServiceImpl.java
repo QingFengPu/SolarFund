@@ -27,6 +27,7 @@ import com.hcc.qingfengpu.common.result.PageResult;
 import com.hcc.qingfengpu.common.result.Result;
 import com.hcc.qingfengpu.common.result.ResultEnum;
 import com.hcc.qingfengpu.common.utils.BeanConvertor;
+import com.hcc.qingfengpu.common.utils.ToolsUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -65,11 +66,7 @@ public class AuditEventServiceImpl extends ServiceImpl<AuditEventMapper, AuditEv
 
     @Override
     public PageResult<AuditVO> getAudit(AuditEventQueryDTO params,PageDTO pageDTO) {
-        int pageNum = pageDTO.getPage() == null || pageDTO.getPage() < 1 ? 1 : pageDTO.getPage();
-        int pageSize = pageDTO.getSize() == null || pageDTO.getSize() < 1 ? 10 : pageDTO.getSize();
-
-        Page<AuditEvent> page = new Page<>(pageNum, pageSize);
-
+        Page<AuditEvent> page = ToolsUtil.buildPage(pageDTO);
         Long accountId = params.getAccountId();
         String sourceDomain = params.getSourceDomain();
         String action = params.getAction();
@@ -105,7 +102,7 @@ public class AuditEventServiceImpl extends ServiceImpl<AuditEventMapper, AuditEv
 
         auditVOS.forEach(auditVO -> auditVO.setSummary(summaryBuilder.getSummary(auditVO)));
 
-        return PageResult.success(auditVOS, pageNum, pageSize, pageResult.getTotal());
+        return PageResult.success(auditVOS,pageDTO.getPage() ,pageDTO.getSize(), pageResult.getTotal());
     }
 
     @Override
@@ -140,9 +137,7 @@ public class AuditEventServiceImpl extends ServiceImpl<AuditEventMapper, AuditEv
 
     @Override
     public PageResult<AuditVO> getAuditByObject(AuditObjectQueryDTO params,PageDTO pageDTO) {
-        int pageNum = pageDTO.getPage() == null || pageDTO.getPage() < 1 ? 1 : pageDTO.getPage();
-        int pageSize = pageDTO.getSize() == null || pageDTO.getSize() < 1 ? 10 : pageDTO.getSize();
-
+        Page<AuditEvent> page = ToolsUtil.buildPage(pageDTO);
         if (!StringUtils.hasText(params.getObjectType()) || !StringUtils.hasText(params.getObjectId())) {
             throw new ServiceException(ResultEnum.VALIDATE_FAILED, "对象类型和对象 ID 不能为空");
         }
@@ -152,8 +147,8 @@ public class AuditEventServiceImpl extends ServiceImpl<AuditEventMapper, AuditEv
             throw new ServiceException(ResultEnum.VALIDATE_FAILED, "开始时间不能晚于结束时间");
         }
 
-        IPage<AuditEvent> page = auditEventMapper.selectByObject(
-                new Page<>(pageNum, pageSize),
+        IPage<AuditEvent> Ipage = auditEventMapper.selectByObject(
+                page,
                 params.getObjectType(),
                 params.getObjectId(),
                 params.getResult(),
@@ -162,12 +157,12 @@ public class AuditEventServiceImpl extends ServiceImpl<AuditEventMapper, AuditEv
                 end
         );
         List<AuditVO> records = BeanConvertor.convertList(
-                page.getRecords(),
+                Ipage.getRecords(),
                 AuditVO::new
         );
         records.forEach(audit -> audit.setSummary(summaryBuilder.getSummary(audit)));
 
-        return PageResult.success(records, pageNum, pageSize, page.getTotal());
+        return PageResult.success(records, pageDTO.getPage(), pageDTO.getSize(), Ipage.getTotal());
     }
 
     @Override

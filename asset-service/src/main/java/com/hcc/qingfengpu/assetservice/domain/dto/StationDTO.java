@@ -1,10 +1,8 @@
 package com.hcc.qingfengpu.assetservice.domain.dto;
 
-import jakarta.validation.constraints.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Data
 public class StationDTO {
@@ -13,8 +11,6 @@ public class StationDTO {
     @Data
     public static class StationQueryDTO {
 
-        private Long regionId;
-
         private String keyword;
 
         private String status;
@@ -22,11 +18,7 @@ public class StationDTO {
 
     // 新增电站
     @Data
-    public static class StationCreateDTO {
-
-        private Long regionId;
-
-        private String stationCode;
+    public static class StationSetDTO {
 
         private String name;
 
@@ -38,23 +30,6 @@ public class StationDTO {
 
         private BigDecimal installedCapacityKw;
 
-        private LocalDateTime commissionedAt;
     }
 
-    // 修改电站
-    @Data
-    public static class StationUpdateDTO {
-
-        private String name;
-
-        private String location;
-
-        private BigDecimal latitude;
-
-        private BigDecimal longitude;
-
-        private BigDecimal installedCapacityKw;
-
-        private LocalDateTime commissionedAt;
-    }
 }

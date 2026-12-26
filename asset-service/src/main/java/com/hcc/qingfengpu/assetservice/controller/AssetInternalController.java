@@ -1,4 +1,4 @@
-﻿package com.hcc.qingfengpu.assetservice.controller;
+package com.hcc.qingfengpu.assetservice.controller;
 
 import com.hcc.qingfengpu.common.annotation.RequireModule;
 import com.hcc.qingfengpu.common.constant.ModuleConstants;

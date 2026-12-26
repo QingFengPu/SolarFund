@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.hcc.qingfengpu.assetservice.domain.vo.DeviceModelVO;
 import com.hcc.qingfengpu.common.dto.PageDTO;
 import com.hcc.qingfengpu.common.result.PageResult;
-import jakarta.validation.Valid;
 
 /**
 * @author hcc64
@@ -16,7 +15,7 @@ public interface AssetModelService extends IService<AssetModel> {
 
     PageResult<DeviceModelVO> getDeviceModels(PageDTO pageDTO, DeviceModelDTO.DeviceModelQueryDTO params);
 
-    DeviceModelVO createDeviceModel(DeviceModelDTO.DeviceModelCreateDTO params);
+    void createDeviceModel(DeviceModelDTO.DeviceModelCreateDTO params);
 
     DeviceModelVO.DeviceModelDetailVO getDeviceModelById(Long modelId);
 

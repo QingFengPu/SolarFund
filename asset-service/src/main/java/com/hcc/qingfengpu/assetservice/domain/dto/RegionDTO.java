@@ -13,8 +13,6 @@ public class RegionDTO {
     @Data
     public static class RegionQueryDTO {
 
-        private Long companyId;
-
         private String keyword;
 
         private String status;
@@ -24,8 +22,6 @@ public class RegionDTO {
     // 新增地区
     @Data
     public static class RegionCreateDTO {
-
-        private Long companyId;
 
         private String status;
 

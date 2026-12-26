@@ -15,4 +15,23 @@
     <sql id="Base_Column_List">
         placement_id,device_id,station_id,valid_from,valid_to
     </sql>
+
+    <select id="selectFuturePlacement" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM asset_device_site
+        WHERE device_id = #{deviceId}
+        AND valid_from &gt; #{effectiveAt}
+        ORDER BY valid_from
+        LIMIT 1
+    </select>
+
+    <select id="selectCurrentPlacement" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM asset_device_site
+        WHERE device_id = #{deviceId}
+        AND valid_from &lt;= #{at}
+        AND (valid_to IS NULL OR valid_to &gt; #{at})
+        ORDER BY valid_from DESC
+        LIMIT 1
+    </select>
 </mapper>

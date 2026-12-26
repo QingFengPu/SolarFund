@@ -1,9 +1,8 @@
-﻿package com.hcc.qingfengpu.assetservice.controller;
+package com.hcc.qingfengpu.assetservice.controller;
 
 import com.hcc.qingfengpu.assetservice.domain.dto.DutyDTO;
 import com.hcc.qingfengpu.assetservice.domain.vo.DutyVO;
 import com.hcc.qingfengpu.assetservice.service.AssetDutyService;
-import com.hcc.qingfengpu.assetservice.service.DutyService;
 import com.hcc.qingfengpu.common.annotation.RequireModule;
 import com.hcc.qingfengpu.common.constant.ModuleConstants;
 import com.hcc.qingfengpu.common.dto.PageDTO;
@@ -29,15 +28,15 @@ public class DutiesController {
 
     // 指派负责人
     @PostMapping
-    public Result<DutyVO> assignDuty(@Valid @RequestBody DutyDTO.DutyAssignDTO params) {
-        DutyVO dutyVO = assetDutyService.assignDuty(params);
-        return Result.ok(dutyVO);
+    public Result<Void> assignDuty(@Valid @RequestBody DutyDTO.DutyAssignDTO params) {
+        assetDutyService.assignDuty(params);
+        return Result.success();
     }
 
     // 结束负责人任期
     @DeleteMapping("/{assignmentId}")
-    public Result<Void> endDuty(@PathVariable("assignmentId") Long assignmentId, @Valid @RequestBody DutyDTO.DutyEndDTO params) {
-        assetDutyService.endDuty(assignmentId, params);
+    public Result<Void> endDuty(@PathVariable("assignmentId") Long assignmentId,DutyDTO.DutyEndDTO params) {
+        assetDutyService.endDuty(assignmentId,params);
         return Result.success();
     }
 

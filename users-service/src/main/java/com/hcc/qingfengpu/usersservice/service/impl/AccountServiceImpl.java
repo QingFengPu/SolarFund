@@ -21,6 +21,7 @@ import com.hcc.qingfengpu.common.result.PageResult;
 import com.hcc.qingfengpu.common.result.ResultEnum;
 import com.hcc.qingfengpu.common.utils.BeanConvertor;
 import com.hcc.qingfengpu.common.utils.PageConvertor;
+import com.hcc.qingfengpu.common.utils.ToolsUtil;
 import com.hcc.qingfengpu.common.utils.UserContext;
 import com.hcc.qingfengpu.usersservice.domain.dto.AccountDTO;
 import com.hcc.qingfengpu.usersservice.domain.entity.Account;
@@ -78,6 +79,8 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
     private final AuditOutboxService auditOutboxService;
 
     private final AuditUtil auditUtil;
+
+
 
 
 //    暂时用BCrypt加密
@@ -227,9 +230,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
 
     @Override
     public PageResult<AccountVO> getAccounts(PageDTO pageDTO, String keyword, String status) {
-        int pageNum = pageDTO.getPage() < 1 ? 1 : pageDTO.getPage();
-        int pageSize = pageDTO.getSize() < 1 ? 10 : pageDTO.getSize();
-        Page<Account> page = new Page<>(pageNum, pageSize);
+        Page<Account> page = ToolsUtil.buildPage(pageDTO);
         LambdaQueryWrapper<Account> wrapper = new LambdaQueryWrapper<Account>()
                 .eq(status != null, Account::getStatus, status)
                 .like(keyword != null && !keyword.isBlank(),
@@ -247,9 +248,8 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account>
         if (account == null) {
             throw new ServiceException(ResultEnum.NOT_FOUND_ACCOUNT);
         }
-        AccountVO accountVO = BeanConvertor.convert(account, AccountVO::new);
-        AccountVO.UserDetailsVO userDetailsVO = new AccountVO.UserDetailsVO();
-        userDetailsVO.setAccount(accountVO);
+        AccountVO.UserDetailsVO userDetailsVO = BeanConvertor.convert(account, AccountVO.UserDetailsVO::new);
+
         List<AccountRole> accountRoleList = accountRoleMapper.selectRoleCodesByUserId(accountId,true);
         List<Role> roleList = accountRoleList.stream()
                 .map(AccountRole::getRoleCode)

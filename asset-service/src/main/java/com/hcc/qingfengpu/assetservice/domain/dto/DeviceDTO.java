@@ -13,7 +13,7 @@ public class DeviceDTO {
 
         private String deviceType;
 
-        private String lifecycleStatus;
+        private String status;
     }
 
     // 设备分页查询
@@ -28,7 +28,7 @@ public class DeviceDTO {
 
         private String keyword;
 
-        private String lifecycleStatus;
+        private String status;
 
     }
 
@@ -36,15 +36,13 @@ public class DeviceDTO {
     @Data
     public static class DeviceCreateDTO {
 
-        private String deviceCode;
+        private Long stationId;
 
         private Long deviceModelId;
 
         private String name;
 
         private Map<String, Object> parameters;
-
-        private Long stationId;
 
     }
 
@@ -58,7 +56,7 @@ public class DeviceDTO {
 
         private Map<String, Object> parameters;
 
-        private String lifecycleStatus;
+        private String status;
 
     }
 

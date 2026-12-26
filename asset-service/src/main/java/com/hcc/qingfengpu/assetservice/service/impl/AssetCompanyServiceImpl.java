@@ -17,12 +17,20 @@ import com.hcc.qingfengpu.common.constant.audit.AuditSummaryField;
 import com.hcc.qingfengpu.common.exception.ServiceException;
 import com.hcc.qingfengpu.common.result.ResultEnum;
 import com.hcc.qingfengpu.common.utils.BeanConvertor;
+import com.hcc.qingfengpu.common.utils.ToolsUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+
+import static com.hcc.qingfengpu.common.constant.CodePrefix.COMPANY_PREFIX;
+import static com.hcc.qingfengpu.common.constant.audit.AuditAction.COMPANY_CREATE;
+import static com.hcc.qingfengpu.common.constant.audit.AuditAction.COMPANY_UPDATE;
+import static com.hcc.qingfengpu.common.constant.audit.AuditDomain.ASSET_SERVICE;
+import static com.hcc.qingfengpu.common.constant.audit.AuditObjectType.OBJECT_COMPANY;
+import static com.hcc.qingfengpu.common.constant.audit.AuditSummaryField.COMPANY_NAME;
 
 /**
  * @author hcc64
@@ -33,17 +41,12 @@ import java.util.Map;
 public class AssetCompanyServiceImpl extends ServiceImpl<AssetCompanyMapper, AssetCompany>
         implements AssetCompanyService {
 
-    private static final String ASSET_SERVICE = "ASSET_SERVICE";
-
     private final AuditOutboxService auditOutboxService;
     private final AuditUtil auditUtil;
 
     @Override
     public List<CompanyVO> getCompanies() {
-        List<AssetCompany> companies = this.lambdaQuery()
-                .select(AssetCompany::getCompanyId, AssetCompany::getName)
-                .orderByAsc(AssetCompany::getCompanyId)
-                .list();
+        List<AssetCompany> companies = this.lambdaQuery().orderByAsc(AssetCompany::getCompanyId).list();
         return BeanConvertor.convertList(companies, CompanyVO::new);
     }
 
@@ -59,8 +62,9 @@ public class AssetCompanyServiceImpl extends ServiceImpl<AssetCompanyMapper, Ass
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void updateCompany(Long companyId, CompanyDTO params) {
-        AuditEventBuilder auditBuilder = auditUtil.initAudit(ASSET_SERVICE, ModuleConstants.M02, "COMPANY_UPDATE")
-                .object(AuditObjectBuilder.create(ASSET_SERVICE, "COMPANY", companyId.toString()));
+        AuditEventBuilder auditBuilder = auditUtil.initAudit(ASSET_SERVICE, ModuleConstants.M02, COMPANY_UPDATE)
+                .object(AuditObjectBuilder.create(ASSET_SERVICE, OBJECT_COMPANY, companyId.toString()));
+
         String name = params.getName() == null ? null : params.getName().strip();
         String status = params.getStatus();
         if (name == null && status == null) {
@@ -72,7 +76,6 @@ public class AssetCompanyServiceImpl extends ServiceImpl<AssetCompanyMapper, Ass
         if (status != null && !StatusConstants.ACTIVE.equals(status) && !StatusConstants.DISABLED.equals(status)) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "公司状态无效"));
         }
-
         AssetCompany company = this.getById(companyId);
         if (company == null) {
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.VALIDATE_FAILED, "公司不存在"));
@@ -86,9 +89,30 @@ public class AssetCompanyServiceImpl extends ServiceImpl<AssetCompanyMapper, Ass
             throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
         }
 
-        auditBuilder.before(Map.of("name", company.getName(), AuditSummaryField.STATUS, company.getStatus()))
-                .after(Map.of("name", name == null ? company.getName() : name,
+        auditBuilder.before(Map.of(COMPANY_NAME, company.getName(), AuditSummaryField.STATUS, company.getStatus()))
+                    .after(Map.of(COMPANY_NAME, name == null ? company.getName() : name,
                         AuditSummaryField.STATUS, status == null ? company.getStatus() : status));
         auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build());
+    }
+
+    @Override
+    public void CreateCompanies(CompanyDTO params) {
+        AuditEventBuilder auditBuilder = auditUtil.initAudit(ASSET_SERVICE, ModuleConstants.M02, COMPANY_CREATE);
+        String name = params.getName() == null ? null : params.getName().strip();
+        String status = params.getStatus();
+        AssetCompany  company = new AssetCompany();
+        company.setName(name);
+        company.setStatus(status);
+        company.setCompanyCode(ToolsUtil.generateCode(COMPANY_PREFIX));
+        if (!this.save(company)){
+            throw auditUtil.auditFailure(auditBuilder, new ServiceException(ResultEnum.WRITE_DATABASE_ERROR));
+        }
+        auditBuilder.object(AuditObjectBuilder.create(ASSET_SERVICE, OBJECT_COMPANY, company.getCompanyId().toString()));
+        auditBuilder.after(Map.of(COMPANY_NAME, name == null ? company.getName() : name,
+                        AuditSummaryField.STATUS, status == null ? company.getStatus() : status));
+
+        auditOutboxService.saveEvent(auditBuilder.result(AuditResult.SUCCESS).build()
+        );
+
     }
 }

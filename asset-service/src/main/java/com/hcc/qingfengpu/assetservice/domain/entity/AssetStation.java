@@ -2,8 +2,10 @@ package com.hcc.qingfengpu.assetservice.domain.entity;
 
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -60,7 +62,5 @@ public class AssetStation implements Serializable {
     /**
     * ACTIVE/DISABLED
     */
-    @com.baomidou.mybatisplus.annotation.TableField(value = "construction_info", typeHandler = com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler.class)
-    private Object constructionInfo;
     private String status;
 }
